@@ -62,7 +62,7 @@ O terminal vai mostrar algo como:
 Acesse **http://localhost:5173** . A tela de login do Emet aparece.
 
 1. Digite qualquer nome (o login é só visual).
-2. Escolha um perfil de treino e use **carregar dados de exemplo** para ter um cliente já preenchido.
+2. Na tela inicial, clique em **Carregar exemplo: Lucro Presumido** (ou **Simples Nacional**) para ter uma empresa já preenchida, e confirme.
 
 Para **parar** o sistema, volte ao terminal e aperte **Ctrl + C**.
 
@@ -171,7 +171,7 @@ Tudo fica no **navegador** de quem usa (`localStorage`), neste endereço e neste
 - Cada pessoa vê só os seus dados. Não há servidor nem banco compartilhado.
 - Trocar de navegador ou de porta (por exemplo `5173` para `4173`) mostra um sistema **vazio**.
 - Para **zerar tudo**, abra as ferramentas do navegador (**F12**), vá em **Aplicativo (Application) → Armazenamento local** e apague as chaves que começam com `emet.`.
-- Para **guardar ou levar** seus dados, use o backup em **Gestão → Dados → Exportar backup**.
+- Para **guardar ou levar** seus dados, use o backup em **Gestão → Dados → Exportar meus dados (.json)**.
 
 Alguns recursos dependem do ambiente do Claude e ficam indisponíveis fora dele, sem quebrar o resto: gerar questões novas com IA, o professor e o envio real de arquivos no portal do cliente. O banco de questões offline e o download de arquivos funcionam normalmente.
 
