@@ -14,7 +14,7 @@ function chromeData(){const cfg=CFG()||{},cl=G('clients',Store.co);const reg={si
  return{hidden:Me.role==='cliente'||!UI.wt.length,tabs:UI.wt.map(t=>({id:t.id,label:modNome(t.mod),sub:cliCurto(t.co),on:t.id===UI.wtOn})),
   status:{db:Store.mode==='db',empresa:(cl&&cl.nome)||cfg.nome||'—',regime:reg,comp:mesCurto(UI.ym),fechada:isClosed(UI.ym),perfil:ROLES[Me.role],salvo:ls}}}
 /* a barra de abas e a barra de status são componentes React (src/components/WorkTabs.jsx e StatusBar.jsx): aqui só publicamos os dados */
-function chromeUpdate(){trackTab();const d=chromeData();window.__emetChrome=d;window.dispatchEvent(new CustomEvent('emet:chrome',{detail:d}))}
+function chromeUpdate(){trackTab();if(typeof tourAuto==='function')tourAuto();const d=chromeData();window.__emetChrome=d;window.dispatchEvent(new CustomEvent('emet:chrome',{detail:d}))}
 A['wt-go']=el=>act(async()=>{const t=UI.wt.find(x=>x.id===el.dataset.id);if(!t)return;const prev=UI.wt.find(x=>x.id===UI.wtOn);if(prev)prev.tab=clone(UI.tab);
  if(t.co!==Store.co)await Store.switchCo(t.co);UI.nfId=null;UI.nf=null;UI.pcId=null;UI.pcRep=null;Object.assign(UI.tab,t.tab||{});UI.mod=t.mod;UI.wtOn=t.id;if(location.hash!=='#'+t.mod)location.hash=t.mod},false);
 A['wt-x']=el=>{const i=UI.wt.findIndex(x=>x.id===el.dataset.id);if(i<0||UI.wt.length<2)return;const wasOn=UI.wt[i].id===UI.wtOn;UI.wt.splice(i,1);if(wasOn){UI.wtOn=null;const n=UI.wt[Math.min(i,UI.wt.length-1)];A['wt-go']({dataset:{id:n.id}})}else{UI._force=true;render();UI._force=false}};
@@ -29,6 +29,7 @@ function qsSearch(q){q=String(q||'').trim().toLowerCase();const out=[];const has
  const extra=[['SPED e declarações','fiscal','sped','fi2'],['Obrigações acessórias','fiscal','obrig','fi2'],['Balancete','contabil','bal','ct'],['DRE','contabil','dre','ct'],['Razão','contabil','razao','ct'],['Conciliação bancária','financeiro','banco','fi'],['Exame CRC','academia','crc','ac']];
  extra.filter(x=>has(x[0])).forEach(x=>out.push({g:'Telas',t:x[0],s:modNome(x[1]),a:'tab',v:x[1]+'|'+x[2]+'|'+x[3]}));
  if(Me.role!=='cliente')clientesAll().filter(c=>has(c.nome)||has(c.cnpj)||has(digits(c.cnpj)&&q.replace(/\D/g,'')&&digits(c.cnpj).includes(q.replace(/\D/g,'')))).slice(0,6).forEach(c=>out.push({g:'Clientes',t:c.nome,s:c.cnpj||'',a:'cli',v:c.id}));
+ GLOSSARIO.filter(g=>has(g[0])||has(g[1])).slice(0,4).forEach(g=>out.push({g:'Glossário',t:g[0],s:g[2],a:'gloss',v:g[0]}));
  ACC.filter(a=>has(a.c)||has(a.n)).slice(0,6).forEach(a=>out.push({g:'Contas',t:a.c+' · '+a.n,s:'Abrir razão',a:'conta',v:a.c}));
  list('nfs').filter(n=>has(n.h&&n.h.numero)||has(n.d&&n.d.nome)).slice(0,5).forEach(n=>out.push({g:'Notas',t:'NF '+(n.h.numero||'')+' · '+((n.d||{}).nome||''),s:n.status,a:'mod',v:'vendas'}));
  list('entries').filter(e=>has(e.hist)).slice(0,5).forEach(e=>out.push({g:'Lançamentos',t:e.hist,s:fmtData(e.data),a:'lanc',v:ymOf(e.data)}));
@@ -40,6 +41,7 @@ A['qs-do']=el=>{const x=(UI.qs||[])[+el.dataset.i];if(!x)return;closeModal();
  else if(x.a==='tab'){const[m,t,g]=x.v.split('|');go(m,t,g)}
  else if(x.a==='cli')act(async()=>{await Store.switchCo(x.v);UI.nfId=null;UI.nf=null;UI.pcId=null;UI.pcRep=null},false);
  else if(x.a==='conta'){UI.razao.code=x.v;UI.razao.all=false;go('contabil','razao','ct')}
+ else if(x.a==='gloss'){UI.gl={q:x.v};go('academia','gloss','ac')}
  else if(x.a==='lanc'){UI.ym=x.v;go('contabil','diario','ct')}};
 document.addEventListener('input',ev=>{if(ev.target&&ev.target.id==='qs-in')qsRender(ev.target.value)});
 document.addEventListener('keydown',ev=>{

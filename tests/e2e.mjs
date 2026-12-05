@@ -34,6 +34,7 @@ for (const [nome, vp] of [['desktop', { width: 1440, height: 900 }], ['celular',
   await p.click('[data-a=seed][data-r=presumido]');
   await p.click('[data-a=modal-ok]');
   await p.waitForSelector('.wtab', { timeout: 20000 });
+  await p.waitForSelector('[data-a=tour-end]', { timeout: 5000 }).then(() => p.click('[data-a=tour-end]')).catch(() => {});
   await p.evaluate(() => window.__emet.go('contabil'));
   await p.evaluate(() => window.__emet.go('fiscal'));
   await p.waitForTimeout(300);

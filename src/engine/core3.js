@@ -56,6 +56,8 @@ function obrigDefsC(regime,temFolha,ym){
  const n=addMonths(ym,1),n2=addMonths(ym,2);const d=(m,dia)=>diaUtil(m+'-'+pad(dia,2));const L=[];
  if(regime==='simples')L.push({cod:'PGDASD',nome:'PGDAS-D (declaração do Simples) e DAS',venc:d(n,20),resp:'Contabilidade',dep:'Fiscal'});
  else{L.push({cod:'EFDICMS',nome:'EFD ICMS/IPI (SPED Fiscal)',venc:d(n,20),resp:'Contabilidade',dep:'Fiscal'},{cod:'EFDCONTRIB',nome:'EFD-Contribuições (PIS e COFINS)',venc:d(n2,10),resp:'Contabilidade',dep:'Fiscal'});}
+ if(regime!=='simples')L.push({cod:'REINF',nome:'EFD-Reinf (retenções e serviços)',venc:d(n,15),resp:'Contabilidade',dep:'Fiscal'});
+ if(regime!=='simples'&&ym.slice(5)==='12'){const y=+ym.slice(0,4)+1;L.push({cod:'ECD',nome:'ECD (escrituração contábil digital)',venc:diaUtil(y+'-05-31'),resp:'Contabilidade',dep:'Contábil'},{cod:'ECF',nome:'ECF (escrituração contábil fiscal)',venc:diaUtil(y+'-07-31'),resp:'Contabilidade',dep:'Fiscal'})}
  if(temFolha)L.push({cod:'ESOCIAL',nome:'eSocial (folha) e fechamento',venc:d(n,15),resp:'Analista',dep:'Pessoal'},{cod:'DCTFWEB',nome:'DCTFWeb (contribuições previdenciárias)',venc:d(n,15),resp:'Contabilidade',dep:'Pessoal'},{cod:'FGTSD',nome:'FGTS Digital (guia)',venc:d(n,20),resp:'Analista',dep:'Pessoal'});
  return L;
 }
@@ -66,7 +68,7 @@ async function entregarObrig(ym,cod,proto,cid){
  need('obrig');cid=cid||Store.co;const cl=G('clients',cid);let o;
  if(cid===Store.co)o=obrigDefs(ym).find(x=>x.cod===cod);else o=obrigDefsC((cl||{}).regime||'presumido',!!(cl||{}).temFolha,ym).find(x=>x.cod===cod);
  if(!o)E('Obrigação não encontrada.');
- if(cid===Store.co&&!G('apur',ym)&&!['ESOCIAL','FGTSD','DCTFWEB'].includes(cod))E('Apure os impostos de '+mesNome(ym)+' antes de entregar a obrigação.');
+ if(cid===Store.co&&!G('apur',ym)&&!['ESOCIAL','FGTSD','DCTFWEB','REINF'].includes(cod))E('Apure os impostos de '+mesNome(ym)+' antes de entregar a obrigação.');
  if(String(proto||'').trim().length<6)E('Informe o número do recibo/protocolo da entrega (mínimo 6 caracteres).');
  const id=cid+'_'+ym+'_'+cod;
  await Store.apply([['put','obr',id,{id,cid,ym,cod,proto:String(proto).trim(),por:Me.nome,ts:Date.now()}],aud('Entregou obrigação '+o.nome+(cl?' · '+cl.nome:''),id,proto)]);

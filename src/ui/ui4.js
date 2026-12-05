@@ -177,7 +177,7 @@ A['sc-ver']=async el=>{const id=el.dataset.id,v=verificarCenario(id);UI.scMsg={i
 A['sc-off']=async el=>{await fecharCenario(el.dataset.id,false);UI.scMsg=null;rerender()};
 
 /* ---------- SPED / DCTFWeb / PGDAS-D simulados ---------- */
-const SP_KINDS=[['efd','EFD ICMS/IPI (SPED Fiscal)','EFDICMS'],['dctf','DCTFWeb','DCTFWEB'],['pgdas','PGDAS-D (Simples)','PGDASD']];
+const SP_KINDS=[['efd','EFD ICMS/IPI (SPED Fiscal)','EFDICMS'],['dctf','DCTFWeb','DCTFWEB'],['pgdas','PGDAS-D (Simples)','PGDASD'],['contrib','EFD-Contribuições (PIS/COFINS)','EFDCONTRIB'],['reinf','EFD-Reinf','REINF'],['ecd','ECD (escrituração contábil)','ECD'],['ecf','ECF (escrituração fiscal)','ECF'],['dirf','DIRF (extinta, histórica)','DIRF']];
 function spedView(){const s=UI.sp||(UI.sp={ym:addMonths(curYm,-1),kind:'efd',txt:'',checks:null,linhas:null});
  const kind=SP_KINDS.find(k=>k[0]===s.kind),er=(s.checks||[]).filter(c=>!c.ok&&c.nivel==='erro').length,av=(s.checks||[]).filter(c=>!c.ok&&c.nivel!=='erro').length;
  const ms=[];for(let m=firstMonth()||curYm;m<=curYm;m=addMonths(m,1))ms.push(m);ms.reverse();
@@ -190,6 +190,7 @@ function spedView(){const s=UI.sp||(UI.sp={ym:addMonths(curYm,-1),kind:'efd',txt
 function spedRun(){const s=UI.sp,ym=s.ym;s.txt='';s.linhas=null;
  if(s.kind==='efd'){if((CFG()||{}).regime==='simples')E('Empresa do Simples não entrega EFD ICMS/IPI. Use o PGDAS-D.');s.txt=efdIcms(ym);s.checks=validarEfd(s.txt,ym)}
  else if(s.kind==='dctf'){const r=dctfWeb(ym);s.checks=r.checks;s.linhas=r.linhas;s.txt=r.texto}
+ else if(s.kind==='contrib'||s.kind==='reinf'||s.kind==='ecd'||s.kind==='ecf'||s.kind==='dirf'){const r=({contrib:contribGerar,reinf:reinfGerar,ecd:ecdGerar,ecf:ecfGerar,dirf:dirfGerar})[s.kind](ym);s.checks=r.checks;s.linhas=r.linhas;s.txt=r.texto}
  else{const r=pgdasD(ym);s.checks=r.checks;s.linhas=r.linhas;s.txt=r.texto}}
 A['sp-kind']=()=>{const s=UI.sp;s.kind=$('#sp-k').value;s.ym=$('#sp-m').value;s.txt='';s.checks=null;s.linhas=null;UI._force=true;render();UI._force=false};
 A['sp-gen']=()=>act(async()=>{const s=UI.sp;s.kind=$('#sp-k').value;s.ym=$('#sp-m').value;spedRun();return{msg:'Arquivo gerado e conferido.'}});

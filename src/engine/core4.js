@@ -314,7 +314,9 @@ const CENARIOS=[
  {id:'compra',t:'Nota de fornecedor com divergência',d:'Uma nota chega com um erro escondido. Faça a conferência de 3 vias e recuse a nota.',n:1},
  {id:'venc',t:'Títulos vencidos',d:'Uma duplicata de cliente e uma guia de imposto vencidas. Dê baixa nas duas pelo Financeiro.',n:2},
  {id:'lanc',t:'Lançamento na conta errada',d:'Um pagamento a fornecedor foi lançado direto em despesa. Estorne o lançamento e refaça corretamente.',n:1},
- {id:'ie',t:'Cliente sem inscrição estadual',d:'Um cliente contribuinte sem IE faz toda nota para ele ser reprovada. Corrija o cadastro.',n:1}];
+ {id:'ie',t:'Cliente sem inscrição estadual',d:'Um cliente contribuinte sem IE faz toda nota para ele ser reprovada. Corrija o cadastro.',n:1},
+ {id:'cnpj',t:'Cliente com CNPJ inválido',d:'Um cadastro foi digitado com um dígito errado no CNPJ. Nenhuma nota emitida para ele passaria. Corrija em Cadastros.',n:1},
+ {id:'dupl',t:'Lançamento em duplicidade',d:'Um mesmo pagamento foi lançado duas vezes. O balancete fecha, mas a despesa está dobrada. Estorne só a cópia e deixe um lançamento válido.',n:1}];
 async function plantarCenario(id){
  need('treino');const cfg=CFG();if(!cfg)E('Escolha um cliente com dados (use um cliente de treino).');if(!list('products').length||!list('partners').length)E('Este cliente não tem produtos e parceiros. Carregue os dados de exemplo antes.');
  const S=(Prog.d.scen=Prog.d.scen||{});if(S[id]&&!S[id].fim)E('Este cenário já está plantado. Resolva e verifique, ou desista.');
@@ -329,6 +331,8 @@ async function plantarCenario(id){
   t1.entryId=en1.e.id;t2.entryId=en2.e.id;await Store.apply([...en1.ops,...en2.ops,['put','titles',t1.id,t1],['put','titles',t2.id,t2],aud('Plantou cenário de treino','venc','')]);rec.ref=[t1.id,t2.id]}
  if(id==='lanc'){const en=await lancManual({data:today,hist:'Pagamento ao fornecedor Tecno (lançado errado, cenário de treino)',linhas:[{c:'5.2.09',l:'D',v:2400},{c:'1.1.01',l:'C',v:2400,b:(list('bank')[0]||{}).id}]});rec.ref=en.id}
  if(id==='ie'){const b=clone(list('partners').find(p=>p.papel!=='fornecedor'));const pid=nid('p');Object.assign(b,{id:pid,nome:'Comercial Sem IE Ltda (treino)',doc:mkCnpj('876543210001'),docTipo:'cnpj',ind:'1',ie:'',papel:'cliente'});await Store.apply([['put','partners',pid,b],aud('Plantou cenário de treino','ie',pid)]);rec.ref=pid}
+ if(id==='cnpj'){const b=clone(list('partners').find(p=>p.papel!=='fornecedor'));const pid=nid('p');const bom=mkCnpj('765432100001');const ruim=bom.slice(0,-1)+(bom.slice(-1)==='7'?'3':'7');Object.assign(b,{id:pid,nome:'Distribuidora Digitou Errado Ltda (treino)',doc:ruim,docTipo:'cnpj',papel:'cliente'});await Store.apply([['put','partners',pid,b],aud('Plantou cenário de treino','cnpj',pid)]);rec.ref=pid}
+ if(id==='dupl'){const L=()=>({data:today,hist:'Pagamento de material de escritório (lançado duas vezes, cenário de treino)',linhas:[{c:'5.2.09',l:'D',v:380},{c:'1.1.01',l:'C',v:380,b:(list('bank')[0]||{}).id}]});const a=await lancManual(L()),b2=await lancManual(L());rec.ref=[a.id,b2.id]}
  S[id]=rec;Prog.save();
 }
 function verificarCenario(id){
@@ -338,6 +342,8 @@ function verificarCenario(id){
  if(id==='compra'){const p=G('purchases',r.ref);if(!p)return{ok:false,msg:'O pedido sumiu.'};if(p.status==='pedido'&&!p.nota)return{ok:true,msg:'Nota recusada. Você barrou a divergência antes de entrar no estoque.'};if(p.status==='entrada')return{ok:false,msg:'A nota entrou no estoque com a divergência. Estorne a entrada e recuse a nota.'};return{ok:false,msg:'A nota ainda está esperando conferência.'}}
  if(id==='venc'){const ts=r.ref.map(i=>G('titles',i));const ok=ts.every(t=>t&&t.status==='pago');return ok?{ok:true,msg:'Os dois títulos foram baixados.'}:{ok:false,msg:ts.filter(t=>t&&t.status==='aberto').length+' título(s) ainda em aberto.'}}
  if(id==='lanc'){const e=G('entries',r.ref);if(!e)return{ok:false,msg:'Lançamento não encontrado.'};return e.estornadoPor?{ok:true,msg:'Lançamento estornado. Refaça com D Fornecedores / C Caixa se o título existir.'}:{ok:false,msg:'O lançamento errado ainda está valendo. Estorne-o em Contabilidade, Diário.'}}
+ if(id==='cnpj'){const c=G('partners',r.ref);if(!c)return{ok:false,msg:'O cadastro foi apagado. Corrija o CNPJ em vez de excluir.'};return cnpjOk(c.doc)?{ok:true,msg:'CNPJ corrigido e válido pelos dígitos verificadores.'}:{ok:false,msg:'O CNPJ ainda não passa na validação dos dígitos verificadores.'}}
+ if(id==='dupl'){const es=r.ref.map(i=>G('entries',i));if(es.some(e=>!e))return{ok:false,msg:'Lançamento não encontrado.'};const vivos=es.filter(e=>!e.estornadoPor);return vivos.length===1?{ok:true,msg:'Sobrou um lançamento válido e a duplicidade foi estornada.'}:vivos.length===2?{ok:false,msg:'Os dois lançamentos ainda valem: a despesa está dobrada.'}:{ok:false,msg:'Você estornou os dois: o pagamento real deixou de estar registrado.'}}
  if(id==='ie'){const c=G('partners',r.ref);if(!c)return{ok:false,msg:'O cadastro foi apagado.'};return(c.ind!=='1'||String(c.ie||'').trim())?{ok:true,msg:'Cadastro corrigido.'}:{ok:false,msg:'O cliente é contribuinte (indicador 1) mas está sem inscrição estadual.'}}
 }
 const validarGeral2=n=>n.tipo==='nfse'?validarServico(n):validarVenda(n);

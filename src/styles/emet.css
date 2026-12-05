@@ -176,3 +176,13 @@ kbd{font:600 10.5px "IBM Plex Mono",monospace;border:1px solid currentColor;bord
 .sck{display:flex;gap:8px;align-items:center;font-size:12.5px;padding:3px 0;border-bottom:1px solid var(--ln)}.sck b{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;flex:none}.sck b.y{background:var(--oks);color:var(--ok)}.sck b.x{background:var(--ers);color:var(--er)}
 @media (max-width:1100px){.dsplit{grid-template-columns:minmax(0,1fr)}.dside{position:static}}
 @media (max-width:860px){#wtabs{padding:6px 16px 0}#status{padding:6px 16px;gap:10px}#status .sr2{display:none}.qsbtn{min-width:0}.qsbtn kbd{display:none}}
+.ctimer{background:var(--nv);color:var(--gold2);padding:2px 8px;border-radius:7px}.ctimer.late{background:var(--er);color:#fff}
+
+.hbtn{width:36px;height:36px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);color:var(--fg);font:700 13px "Plus Jakarta Sans",sans-serif;cursor:pointer}.hbtn:hover{border-color:var(--gold)}
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}.glr{border:1px solid var(--ln);border-radius:12px;padding:10px 12px;background:var(--sf)}.glr p{margin-top:4px;font-size:13px;color:var(--mu)}
+.skip{position:absolute;left:-999px;top:0;background:var(--nv);color:#fff;padding:10px 16px;z-index:200;border-radius:0 0 10px 0;font-weight:700}.skip:focus{left:0}
+html.hc{--fg:#000;--mu:#1B2A44;--ln:#5A6A85;--bg:#fff;--sf2:#E1E6EE}html.hc .card,html.hc .kpi{border-color:#1B2A44}html.hc .btn{border-color:#1B2A44}html.hc :focus-visible{outline:3px solid #000!important;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+@media (max-width:860px){.hbtn{width:32px;height:32px}}
+
+.hist{display:flex;gap:10px;align-items:flex-end;min-height:130px}.hcol{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1}.hbar{width:100%;max-width:36px;background:var(--nv);border-radius:6px 6px 0 0}

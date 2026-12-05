@@ -159,7 +159,7 @@ const Prog={d:{done:{},stats:{},missions:{},speedBest:0,gen:[]},_t:null,
  },
  save(){clearTimeout(this._t);this._t=setTimeout(async()=>{try{if(Store.mode==='db'&&Me.uid&&Me.uid!=='anon')await Store.db.collection('data/users/'+Me.uid).doc('progress').set(clone(this.d));else localStorage.setItem('emet.prog',JSON.stringify(this.d))}catch(e){}},600)},
  mark(k){if(!this.d.missions[k]){this.d.missions[k]=Date.now();this.save()}},
- stat(t,ok){const s=this.d.stats[t]||(this.d.stats[t]={c:0,t:0});s.t++;if(ok)s.c++;this.save()},
+ stat(t,ok){const s=this.d.stats[t]||(this.d.stats[t]={c:0,t:0});s.t++;if(ok)s.c++;const h=this.d.hist||(this.d.hist={}),k=new Date().toISOString().slice(0,10),x=h[k]||(h[k]={c:0,t:0});x.t++;if(ok)x.c++;this.save()},
  toggle(k,v){this.d.done[k]=v;this.save()}
 };
 

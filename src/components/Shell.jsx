@@ -10,6 +10,7 @@ import StatusBar from './StatusBar.jsx';
 function Shell() {
   return (
     <>
+      <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); const m = document.getElementById('main'); if (m) m.focus(); }}>Pular para o conteúdo</a>
       <div id="app">
         <aside id="side">
           <div className="brand" id="brand" />
@@ -19,7 +20,7 @@ function Shell() {
         <div id="wrap">
           <header id="top" />
           <WorkTabs />
-          <main id="main">
+          <main id="main" tabIndex={-1}>
             <div className="card"><h2>Carregando…</h2></div>
           </main>
           <StatusBar />

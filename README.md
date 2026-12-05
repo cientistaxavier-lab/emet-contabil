@@ -35,6 +35,20 @@ O sistema roda 100% no navegador e guarda os dados no `localStorage` (cada pesso
 
 Quer reativar a geração de questões? Veja a seção "Próximos passos" em `docs/MIGRACAO.md`.
 
+## Novidades desta versão
+
+- **Banco de questões offline** (104 questões, 8 por matéria do Exame CRC) e **modo prova** com cronômetro, sem consulta e correção só no final. Não são questões oficiais do CFC e precisam de revisão antes de qualquer uso comercial.
+- **Backup**: exportar e importar todos os dados do navegador em um arquivo JSON (Gestão, Dados).
+- **Tour guiado** no primeiro acesso, **ajuda por tela** (botão "?": o que faz, base legal, erro mais comum) e **glossário** pesquisável (também na busca Ctrl K).
+- **Obrigações extras simuladas**: EFD-Contribuições, EFD-Reinf, ECD, ECF e DIRF (histórica, extinta a partir de 2025), com conferência antes de "transmitir".
+- **Calculadoras**: IRPF mensal e carnê-leão (tabela 2026 com a redução da Lei 15.270/2025), MEI (DAS e limite) e Lucro Real com LALUR simplificado.
+- **Tabelas por vigência**: cada parâmetro mostra vigência, fonte e data da última revisão.
+- **Progresso**: meta semanal, histórico dos últimos 7 dias, desempenho por matéria e certificado de estudos em PNG.
+- **Acessibilidade**: tamanho do texto, alto contraste, link para pular ao conteúdo, respeito a "reduzir movimento".
+- Dois novos cenários em **Caça ao erro** (CNPJ inválido e lançamento em duplicidade).
+
+Todo o conteúdo é didático. Tabelas e alíquotas precisam ser conferidas na legislação vigente antes de qualquer uso profissional.
+
 ## Estrutura
 ```
 src/

@@ -68,6 +68,9 @@ const test=`
   await apurar(ym);await lancarFolha(ym);await enviarESocial('1200_'+ym,'REC123456');await enviarESocial('1299_'+ym,'REC654321');const d=dctfWeb(ym);d.checks.forEach(r=>console.log('  dctf '+(r.ok?'ok ':r.nivel+' ')+r.t));console.log(d.texto.slice(0,400));const ef2=efdIcms(ym);validarEfd(ef2,ym).filter(r=>!r.ok).forEach(r=>console.log('  [apur] '+r.nivel+' '+r.t+' -> '+r.m));const pg=pgdasD(ym);console.log('  pgdas',pg.checks.map(c=>c.t+':'+c.ok).join('; '));d.checks.forEach(r=>console.log('  dctf '+(r.ok?'ok ':r.nivel+' ')+r.t));
   console.log('  tipo arq',tipoArquivo({name:'a.xml',size:10}),tamArq(2500000));
   await tw(async()=>tipoArquivo({name:'x.xlsx',size:10}),'xlsx recusado');}
+ {
+  const sc=Prog.d.scen;const cp=G('partners',sc.cnpj.ref);ok(!cnpjOk(cp.doc),'CNPJ plantado é inválido');const cc=clone(cp);cc.doc=mkCnpj('765432100001');await Store.apply([['put','partners',cc.id,cc]]);ok(verificarCenario('cnpj').ok,'cenário cnpj resolve ao corrigir');
+  await estornarLanc(sc.dupl.ref[0],'duplicidade');ok(verificarCenario('dupl').ok,'cenário dupl resolve estornando uma cópia');}
  console.log('FIM');
 })().catch(e=>{console.log('ERRO FATAL',e.stack||e)});
 `;

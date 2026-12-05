@@ -1,0 +1,103 @@
+/* ===== Emet · interface 7: backup, glossário, ajuda, tour e extras ===== */
+function backupCard(){if(Store.mode==='db')return '';
+ return `<div class="card stack"><h2>Backup dos meus dados</h2><p class="muted">Seus dados ficam só neste navegador. Se você limpar o histórico ou trocar de computador, eles somem. Exporte um arquivo para guardar ou levar para outro lugar.</p><div class="row">${btn('bk-exp','Exportar meus dados (.json)',{k:'primary'})}<label class="btn" for="bk-in">Importar backup…</label><input id="bk-in" type="file" accept=".json,application/json" data-a="bk-in" hidden></div>${note('Importar substitui tudo o que existe neste navegador (empresas, clientes e progresso de estudo). Exporte antes, se quiser guardar o estado atual.')}</div>`}
+A['bk-exp']=()=>act(async()=>{const o=backupExportar(),dl=await cap('downloads');if(!dl)throw new Err('O download não está disponível nesta visualização.');
+ await dl.save({filename:'emet-backup-'+today+'.json',data:JSON.stringify(o)});return{msg:'Backup salvo. Guarde o arquivo em um lugar seguro.'}});
+A['bk-in']=el=>{const f=el.files&&el.files[0];if(!f)return;if(f.size>20e6){toast('Arquivo grande demais (máximo 20 MB).','err');el.value='';return}
+ const r=new FileReader();r.onload=()=>{el.value='';let o,info;try{o=JSON.parse(String(r.result||''));info=backupValidar(o)}catch(e){toast(e&&e.message&&!(e instanceof SyntaxError)?e.message:'Este arquivo não é um backup válido.','err');return}
+  UI._bk=o;openModal('Importar backup',`<p>Backup de <b>${info.quando?new Date(info.quando).toLocaleString('pt-BR'):'data desconhecida'}</b> com ${info.empresas} empresa(s).</p><p class="res err"><b>Atenção:</b> isso substitui todos os dados atuais deste navegador. A página será recarregada.</p>`,async()=>{backupImportar(UI._bk);UI._bk=null;setTimeout(()=>location.reload(),200)},{ok:'Substituir meus dados',noFocus:true,msg:'Backup importado.'})};
+ r.onerror=()=>toast('Não consegui ler o arquivo.','err');r.readAsText(f)};
+
+/* ---------- glossário ---------- */
+const normT=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function glossView(){const G0=UI.gl||(UI.gl={q:''});const q=normT(G0.q).trim();
+ const r=GLOSSARIO.filter(g=>!q||normT(g[0]).includes(q)||normT(g[1]).includes(q)||normT(g[2]).includes(q));
+ return `<div class="card stack"><h2>Glossário contábil e fiscal</h2><p class="muted">${GLOSSARIO.length} termos do dia a dia do escritório. Também aparecem na busca rápida (Ctrl K).</p><div class="f"><label for="gl-q">Buscar termo</label><input id="gl-q" data-ui="gl.q" value="${esc(G0.q)}" placeholder="CFOP, DAS, partidas dobradas…" autocomplete="off"></div>
+ <div id="gl-list">${glList(r)}</div></div>`}
+function glList(r){return `${r.length?`<div class="gl">${r.map(g=>`<div class="glr"><div class="row between"><b>${esc(g[0])}</b>${pill(g[2],'acc')}</div><p>${esc(g[1])}</p></div>`).join('')}</div>`:'<p class="empty">Nenhum termo encontrado.</p>'}`}
+function glFiltrar(q){const t=normT(q).trim();return GLOSSARIO.filter(g=>!t||normT(g[0]).includes(t)||normT(g[1]).includes(t)||normT(g[2]).includes(t))}
+document.addEventListener('input',ev=>{if(ev.target.id!=='gl-q')return;(UI.gl||(UI.gl={})).q=ev.target.value;const L=document.getElementById('gl-list');if(L)L.innerHTML=glList(glFiltrar(ev.target.value))});
+
+/* ---------- ajuda por tela ---------- */
+A['help-open']=()=>{const id=UI.mod,h=AJUDA[id]||AJUDA.painel,nome=(MODS.find(m=>m.id===id)||{n:'Ajuda'}).n;
+ openModal('Ajuda: '+nome,`<div class="stack"><div><h3>O que esta tela faz</h3><p>${esc(h.o)}</p></div><div><h3>Base legal ou norma</h3><p>${esc(h.b)}</p></div><div><h3>Erro mais comum</h3><p>${esc(h.e)}</p></div>
+ <div class="row">${btn('tour-open','Refazer o tour guiado',{k:'sm'})}${btn('help-gloss','Abrir o glossário',{k:'sm'})}</div>
+ <p class="muted small">Atalhos: <kbd>Ctrl K</kbd> busca rápida · <kbd>F2</kbd> lançamento manual · <kbd>Esc</kbd> fecha janelas. Conteúdo didático, sem valor de consultoria: confira a legislação vigente.</p></div>`,null,{onSubmit:false,noFocus:true,wide:false})};
+A['help-gloss']=()=>{closeModal();go('academia','gloss','ac')};
+
+/* ---------- tour guiado ---------- */
+const tourVisto=()=>{try{return localStorage.getItem('emet.tour')==='1'}catch(e){return false}};
+const tourFim=()=>{try{localStorage.setItem('emet.tour','1')}catch(e){}};
+function tourShow(){const i=UI.tourI||0,s=TOUR[i],n=TOUR.length;
+ openModal(s.t,`<p>${esc(s.x)}</p><div class="bar"><i style="width:${(i+1)/n*100}%"></i></div><p class="muted small">Passo ${i+1} de ${n}</p>
+ <div class="row">${i>0?btn('tour-prev','Anterior',{k:'sm'}):''}${s.go?btn('tour-go',esc(s.go[1]),{k:'sm',d:{mod:s.go[0]}}):''}${i<n-1?btn('tour-next','Próximo',{k:'primary sm'}):btn('tour-end','Concluir',{k:'primary sm'})}${i<n-1?btn('tour-end','Pular o tour',{k:'sm ghost'}):''}</div>`,null,{onSubmit:false,noFocus:true})}
+A['tour-open']=()=>{UI.tourI=0;closeModal();tourShow()};
+A['tour-next']=()=>{UI.tourI=Math.min(TOUR.length-1,(UI.tourI||0)+1);tourShow()};
+A['tour-prev']=()=>{UI.tourI=Math.max(0,(UI.tourI||0)-1);tourShow()};
+A['tour-go']=el=>{tourFim();closeModal();go(el.dataset.mod)};
+A['tour-end']=()=>{tourFim();closeModal()};
+function tourAuto(){if(UI._tourChk||Me.role==='cliente'||UI.modal)return;UI._tourChk=true;if(tourVisto())return;setTimeout(()=>{if(!UI.modal&&!tourVisto()){UI.tourI=0;tourShow()}},700)}
+
+/* ---------- acessibilidade ---------- */
+const PREF_KEY='emet.pref';
+function prefGet(){try{return Object.assign({z:1,hc:false},JSON.parse(localStorage.getItem(PREF_KEY)||'{}'))}catch(e){return{z:1,hc:false}}}
+function prefApply(){const p=prefGet();document.body.style.zoom=p.z===1?'':String(p.z);document.documentElement.classList.toggle('hc',!!p.hc)}
+function prefSet(patch){const p=Object.assign(prefGet(),patch);try{localStorage.setItem(PREF_KEY,JSON.stringify(p))}catch(e){}prefApply()}
+A['a11y-open']=()=>{const p=prefGet();openModal('Acessibilidade',`<div class="stack"><div><h3>Tamanho do texto</h3><div class="row">${[[0.9,'A−'],[1,'A'],[1.15,'A+'],[1.3,'A++']].map(([z,l])=>btn('a11y-z',l,{k:'sm'+(p.z===z?' primary':''),d:{z}})).join('')}</div></div>
+ <label class="chk"><input type="checkbox" data-a="a11y-hc" ${p.hc?'checked':''}> Alto contraste</label><p class="muted small">Navegue só pelo teclado com Tab e Enter. Ctrl K abre a busca e Esc fecha as janelas.</p></div>`,null,{onSubmit:false,noFocus:true})};
+A['a11y-z']=el=>{prefSet({z:+el.dataset.z});A['a11y-open']()};
+A['a11y-hc']=el=>prefSet({hc:el.checked});
+prefApply();
+
+
+/* ---------- tabelas por vigência ---------- */
+function tabelasView(){return `<div class="card stack"><h2>Tabelas e parâmetros</h2><p class="muted">Cada valor mostra a vigência, a fonte e a data da última revisão feita no sistema. Tabela desatualizada é a causa número um de cálculo errado: confira sempre na norma vigente.</p>
+ ${table([{h:'Tabela',f:t=>`<b>${esc(t.nome)}</b><div class="muted small">${esc(t.desc)}</div>`},{h:'Vigência',f:t=>esc(t.vig)},{h:'Fonte',f:t=>esc(t.fonte)},{h:'Revisada em',f:t=>fmtData(t.rev)}],TABELAS)}
+ ${note('Os valores são para estudo. Quando a lei mudar, a data de revisão acima mostra se a tabela do sistema ficou para trás.')}</div>`}
+
+/* ---------- calculadoras: IRPF, MEI, Lucro Real ---------- */
+const cxS=()=>UI.cx||(UI.cx={irpf:{rend:'',prev:'',dep:'',pensao:'',simpl:'0'},mei:{ativ:'comercio',fat:'',meses:'12'},lr:{lair:'',adic:'',excl:'',prej:'',per:'tri'}});
+const cxIn=(l,path,v,h)=>`<div class="f"><label>${l}</label><input class="mono" data-ui="cx.${path}" inputmode="decimal" value="${esc(v)}"${h?` placeholder="${h}"`:''}></div>`;
+function calcView(){const X=cxS(),I=X.irpf,M=X.mei,L=X.lr;let ri='',rm='',rl='';
+ if(num(I.rend)>0){const r=irpfMensal(num(I.rend),{prev:num(I.prev),dep:num(I.dep),pensao:num(I.pensao),simpl:I.simpl==='1'});
+  ri=`<div class="stack">${table([{h:'Passo',f:x=>esc(x[0])},{h:'Valor',n:1,f:x=>x[1]}],[['Rendimentos tributáveis',brl(r.rend)],['Deduções usadas ('+(r.usaS?'desconto simplificado':'deduções legais')+')',brl(r.desc)],['Base de cálculo',brl(r.base)],['Imposto pela tabela progressiva',brl(r.bruto)],['Redução da Lei 15.270/2025',brl(r.red)],['Imposto devido',brl(r.devido)],['Alíquota efetiva sobre o rendimento',pct(r.efetiva)]])}${r.devido>0&&r.devido<10?note('Imposto abaixo de R$ 10,00: não se emite DARF; o valor acumula para o mês seguinte.'):''}${r.devido===0?note('Imposto zero: a redução cobriu o imposto da tabela. Mesmo assim, o rendimento entra na declaração anual.'):''}</div>`}
+ if(num(M.fat)>0){const r=meiCalc({ativ:M.ativ,fat:num(M.fat),mesesAno:+M.meses});
+  rm=`<div class="stack">${table([{h:'Item',f:x=>esc(x[0])},{h:'Valor',n:1,f:x=>x[1]}],[['Limite proporcional ao período',brl(r.lim)],['Faturamento informado',brl(num(M.fat))],['Excesso',brl(r.exc)+' ('+pct(r.pc)+')'],['DAS mensal (5% do salário mínimo + adicional)',brl(r.das)]])}<p class="res ${r.sit==='ok'?'ok':'warn'}">${esc(r.msg)}</p></div>`}
+ if(L.lair!==''||L.adic!==''||L.excl!==''){const r=lalur({lair:L.lair,adic:L.adic,excl:L.excl,prej:L.prej,periodo:L.per});
+  rl=`<div class="stack">${table([{h:'LALUR (Parte A, simplificado)',f:x=>esc(x[0])},{h:'Valor',n:1,f:x=>x[1]}],[['Lucro real antes da compensação',brl(r.lrAnt)],['Limite de compensação de prejuízo (30%)',brl(r.lim)],['Prejuízo compensado',brl(r.comp)],['Lucro real',brl(r.lr)],['IRPJ 15%',brl(r.irpj15)],['Adicional de IRPJ 10% (sobre o que passa de '+brl(r.th)+')',brl(r.adicional)],['CSLL 9%',brl(r.csll)],['Total de IRPJ + CSLL',brl(r.total)],['Saldo de prejuízo fiscal a compensar',brl(r.saldoPrej)]])}${note('Simplificação: a CSLL usa a mesma base ajustada. Na prática a base da CSLL tem controle próprio de adições, exclusões e prejuízo (LALUR Parte B).')}</div>`}
+ return `<div class="card stack"><h2>IRPF mensal e carnê-leão</h2><p class="muted">Pessoa física que recebe de outra pessoa física ou do exterior recolhe o imposto todo mês pelo carnê-leão. Cálculo com a tabela vigente em 2026 e a redução da Lei 15.270/2025.</p>
+ <div class="grid">${cxIn('Rendimentos tributáveis do mês (R$)','irpf.rend',I.rend,'6.000,00')}${cxIn('Previdência oficial (R$)','irpf.prev',I.prev)}${cxIn('Dependentes (quantidade)','irpf.dep',I.dep)}${cxIn('Pensão alimentícia (R$)','irpf.pensao',I.pensao)}</div>
+ <label class="chk"><input type="checkbox" data-a="cx-simpl" ${I.simpl==='1'?'checked':''}> Usar desconto simplificado (R$ 607,20) se for mais vantajoso</label>${btn('calc-go','Calcular IRPF',{k:'primary'})}${ri}</div>
+ <div class="card stack"><h2>MEI: DAS e limite de faturamento</h2><p class="muted">Veja se o MEI continua no limite e quanto paga de DAS em 2026.</p>
+ <div class="grid"><div class="f"><label>Atividade</label><select data-ui="cx.mei.ativ" data-a="calc-go"><option value="comercio"${M.ativ==='comercio'?' selected':''}>Comércio ou indústria</option><option value="servico"${M.ativ==='servico'?' selected':''}>Serviços</option><option value="ambos"${M.ativ==='ambos'?' selected':''}>Comércio e serviços</option></select></div>${cxIn('Faturamento no ano (R$)','mei.fat',M.fat,'90.000,00')}${cxIn('Meses de atividade no ano','mei.meses',M.meses)}</div>${btn('calc-go','Verificar MEI',{k:'primary'})}${rm}</div>
+ <div class="card stack"><h2>Lucro Real: LALUR simplificado</h2><p class="muted">Parte do lucro contábil (LAIR), faz adições e exclusões, compensa prejuízo fiscal (limite de 30%) e apura IRPJ e CSLL.</p>
+ <div class="grid">${cxIn('Lucro contábil antes do IR (R$)','lr.lair',L.lair,'250.000,00')}${cxIn('Adições (R$)','lr.adic',L.adic,'multas, despesas indedutíveis')}${cxIn('Exclusões (R$)','lr.excl',L.excl)}${cxIn('Prejuízo fiscal acumulado (R$)','lr.prej',L.prej)}<div class="f"><label>Período</label><select data-ui="cx.lr.per" data-a="calc-go"><option value="tri"${L.per==='tri'?' selected':''}>Trimestre (limite R$ 60.000)</option><option value="mes"${L.per==='mes'?' selected':''}>Mês, estimativa (limite R$ 20.000)</option></select></div></div>${btn('calc-go','Apurar',{k:'primary'})}${rl}</div>`}
+A['calc-go']=()=>{UI._force=true;render();UI._force=false};
+A['cx-simpl']=el=>{cxS().irpf.simpl=el.checked?'1':'0';A['calc-go']()};
+
+
+/* ---------- progresso, metas e diploma ---------- */
+const diaISO=d=>d.toISOString().slice(0,10);
+function semanaAtual(){const h=Prog.d.hist||{},hoje=new Date(),dow=(hoje.getDay()+6)%7,out=[];for(let i=6;i>=0;i--){const d=new Date(hoje);d.setDate(hoje.getDate()-i);const k=diaISO(d);out.push({k,l:['dom','seg','ter','qua','qui','sex','sáb'][d.getDay()],t:(h[k]||{}).t||0,c:(h[k]||{}).c||0})}
+ const seg=new Date(hoje);seg.setDate(hoje.getDate()-dow);const ini=diaISO(seg);const t=Object.keys(h).filter(k=>k>=ini).reduce((a,k)=>a+h[k].t,0);return{dias:out,semT:t}}
+function diplomaStatus(){const tr=TRILHAS.length,lidas=TRILHAS.filter((x,i)=>Prog.d.done['tr:'+i]).length,S=Object.values(Prog.d.stats||{}),t=S.reduce((a,x)=>a+x.t,0),c=S.reduce((a,x)=>a+x.c,0),taxa=t?c/t*100:0;
+ return{tr,lidas,t,c,taxa,ok:lidas>=Math.ceil(tr*0.8)&&t>=30&&taxa>=60}}
+function progView(){const m=Prog.d.meta||20,W=semanaAtual(),D=diplomaStatus(),mx=Math.max(5,...W.dias.map(d=>d.t)),subj=Object.entries(Prog.d.stats||{}).sort((a,b)=>b[1].t-a[1].t);
+ return `<div class="card stack"><h2>Meta da semana</h2><div class="row between"><span>${W.semT} de ${m} questões respondidas nesta semana</span>${pill(W.semT>=m?'meta batida':'em andamento',W.semT>=m?'ok':'warn')}</div><div class="bar"><i style="width:${Math.min(100,W.semT/m*100)}%"></i></div>
+ <div class="f"><label for="meta-s">Meta semanal (questões)</label><input id="meta-s" class="mono" inputmode="numeric" value="${m}" data-a="meta-set"></div>
+ <div class="hist" role="img" aria-label="Questões respondidas nos últimos 7 dias">${W.dias.map(d=>`<div class="hcol"><div class="hbar" style="height:${Math.round(d.t/mx*80)+2}px" title="${d.t} questões"></div><span class="muted small">${d.l}</span><b class="small">${d.t}</b></div>`).join('')}</div></div>
+ <div class="card stack"><h2>Desempenho por matéria</h2>${subj.length?table([{h:'Matéria',f:x=>esc(x[0])},{h:'Respondidas',n:1,f:x=>x[1].t},{h:'Acertos',n:1,f:x=>x[1].c},{h:'Aproveitamento',n:1,f:x=>pct(x[1].t?x[1].c/x[1].t*100:0,0)}],subj):'<p class="empty">Responda quizzes, casos ou o Exame CRC para ver seu desempenho por matéria.</p>'}</div>
+ <div class="card stack"><h2>Certificado de estudos</h2><p class="muted">Liberado ao ler 80% das trilhas, responder ao menos 30 questões e manter 60% de aproveitamento. É um registro do seu estudo neste sistema, sem valor acadêmico ou profissional.</p>
+ <ul><li>Trilhas lidas: <b>${D.lidas} de ${D.tr}</b></li><li>Questões respondidas: <b>${D.t}</b></li><li>Aproveitamento: <b>${pct(D.taxa,0)}</b></li></ul>${btn('dip-png','Baixar certificado (PNG)',{k:'primary',dis:!D.ok})}${D.ok?'':'<p class="muted small">Ainda não liberado.</p>'}</div>`}
+A['meta-set']=el=>{const v=Math.max(1,Math.min(500,parseInt(el.value,10)||20));Prog.d.meta=v;Prog.save();UI._force=true;render();UI._force=false};
+A['dip-png']=async()=>{const D=diplomaStatus();if(!D.ok)return toast('Certificado ainda não liberado.','err');
+ const c=document.createElement('canvas');c.width=1600;c.height=1130;const g=c.getContext('2d');
+ g.fillStyle='#fff';g.fillRect(0,0,1600,1130);g.strokeStyle='#071F40';g.lineWidth=14;g.strokeRect(40,40,1520,1050);g.strokeStyle='#C99A2E';g.lineWidth=4;g.strokeRect(70,70,1460,990);
+ g.textAlign='center';g.fillStyle='#071F40';g.font='700 28px "Plus Jakarta Sans",sans-serif';g.fillText('EMET · DESENVOLVIMENTO CONTÁBIL',800,170);
+ g.font='700 84px Fraunces,Georgia,serif';g.fillText('Certificado de Estudos',800,330);
+ g.fillStyle='#C99A2E';g.fillRect(660,370,280,5);
+ g.fillStyle='#1B2A44';g.font='400 32px "Plus Jakarta Sans",sans-serif';g.fillText('Certificamos que',800,470);
+ g.fillStyle='#071F40';g.font='700 70px Fraunces,Georgia,serif';g.fillText(String(Me.nome||'Estudante'),800,570);
+ g.fillStyle='#1B2A44';g.font='400 30px "Plus Jakarta Sans",sans-serif';g.fillText('concluiu '+D.lidas+' de '+D.tr+' trilhas e respondeu '+D.t+' questões',800,670);g.fillText('com aproveitamento de '+pct(D.taxa,0)+' no sistema de estudos Emet.',800,715);
+ g.font='400 24px "Plus Jakarta Sans",sans-serif';g.fillStyle='#4A5A75';g.fillText('Emitido em '+fmtData(diaISO(new Date())),800,860);g.fillText('Registro de estudo para fins didáticos. Sem valor acadêmico ou profissional.',800,990);
+ const b=await new Promise(r=>c.toBlob(r,'image/png'));const dl=await cap('downloads');if(!dl)return toast('Download indisponível aqui.','err');try{await dl.save({filename:'certificado-emet.png',data:b})}catch(e){toast('Não foi possível salvar.','err')}};
