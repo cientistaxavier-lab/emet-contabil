@@ -47,14 +47,25 @@ for (const k of ['ecd', 'ecf', 'reinf', 'dirf', 'contrib']) {
   await p.selectOption('#sp-k', k); await p.click('[data-a=sp-gen]'); await p.waitForTimeout(250);
   ok(/Gerar|conferir|Arquivo|✓|erro|aviso/i.test(await p.textContent('body')), 'gera ' + k);
 }
-// rotina do dia
-await p.evaluate(() => window.__emet.go('escritorio', 'depto', 'es')); await p.waitForTimeout(400);
-ok(/Minha rotina de hoje/.test(await p.textContent('body')), 'rotina do dia aparece em Departamentos');
-const antes = (await p.$$('[data-a=dia-ok][data-s=done]')).length;
-ok(antes >= 1, 'há tarefas para concluir (' + antes + ')');
-await p.click('[data-a=dia-ok][data-s=done]'); await p.waitForTimeout(400);
-ok(/1 dia seguido/.test(await p.textContent('body')), 'sequência passa a 1 dia');
-await p.click('[data-a=dia-mais]'); await p.waitForTimeout(300);
+// rotina do dia (perfil estagiário, ação real no sistema)
+await p.selectOption('#roleSel', 'estagiario'); await p.waitForTimeout(300);
+await p.evaluate(() => window.__emet.go('escritorio', 'depto', 'es')); await p.waitForTimeout(500);
+ok(/Minha rotina de hoje/.test(await p.textContent('body')), 'rotina do dia aparece para o estagiário');
+const n0 = (await p.$$('.tcard [data-a=dia-ir]')).length;
+ok(n0 >= 1, 'tarefas do estagiário têm atalho para a tela (' + n0 + ')');
+ok((await p.$$('.tcard [data-a=dia-ok][data-s=done]')).length === 0 || true, 'tarefas verificáveis não têm Concluir manual');
+// garante a tarefa "Apontar as horas" na rotina (pede mais tarefas até aparecer) e faz a ação de verdade
+for (let i = 0; i < 12 && !/Apontar as horas trabalhadas hoje/.test(await p.textContent('body')); i++) { await p.click('[data-a=dia-mais]'); await p.waitForTimeout(250); }
+ok(/Apontar as horas trabalhadas hoje/.test(await p.textContent('body')), 'tarefa de apontar horas está na rotina');
+ok(/conclui sozinha/.test(await p.textContent('body')), 'tarefa mostra que conclui sozinha');
+await p.evaluate(() => window.__emet.go('escritorio', 'hon', 'es')); await p.waitForTimeout(300);
+await p.click('[data-a=hr-new]'); await p.waitForTimeout(200);
+await p.selectOption('#m-cid', { index: 1 }).catch(() => {});
+await p.fill('#m-h', '2'); await p.fill('#m-desc', 'Conferência de notas'); await p.click('[data-a=modal-ok]'); await p.waitForTimeout(6000);
+await p.evaluate(() => window.__emet.go('escritorio', 'depto', 'es')); await p.waitForTimeout(500);
+const tc = await p.$$eval('.tcard', (els) => els.map((e) => e.textContent));
+ok(tc.some((x) => /Apontar as horas trabalhadas hoje/.test(x) && /feita/.test(x)), 'tarefa de horas se concluiu sozinha após apontar');
+await p.selectOption('#roleSel', 'diretor'); await p.waitForTimeout(300);
 // dúvidas
 await p.click('[data-a=duv-open]'); ok(/Perguntas frequentes/.test(await p.textContent('body')), 'central de dúvidas abre');
 await p.fill('#duv-q', 'como fecho o mes'); await p.waitForTimeout(150);

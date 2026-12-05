@@ -105,10 +105,13 @@ A['dip-png']=async()=>{const D=diplomaStatus();if(!D.ok)return toast('Certificad
 /* ---------- rotina do dia ---------- */
 function rotinaCard(){const role=Me.role;if(!DIA_POOL[role])return '';const L=list('tasks').filter(t=>t.dia===today&&t.resp===role).sort((a,b)=>(a.status==='done')-(b.status==='done')||a.ts-b.ts),
  feitas=L.filter(t=>t.status==='done').length,seq=sequenciaDias(),tudo=L.length&&feitas===L.length;
- return `<div class="card stack"><div class="row between"><div><h2>Minha rotina de hoje</h2><p class="muted">${esc(ROLES[role])} · ${fmtData(today)}. Ao concluir uma tarefa, a próxima etapa do fluxo aparece aqui. À meia-noite o dia acaba: o que ficou pendente é apagado e entra uma rotina nova.</p></div><div class="row">${pill(seq+' dia'+(seq===1?'':'s')+' seguidos',seq>0?'ok':'warn')}</div></div>
- ${L.length?`<div class="bar"><i style="width:${feitas/L.length*100}%"></i></div><p class="muted small">${feitas} de ${L.length} concluídas</p>
- <div class="stack">${L.map(t=>`<div class="tcard ${t.status==='done'?'':''}"><div class="row between">${pill(t.dep,'acc')}${t.status==='done'?pill('feita','ok'):''}</div><b>${esc(t.t)}</b>${t.status==='done'?'':`<ol class="small">${(t.s||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`}<div class="row">${t.status==='done'?btn('dia-ok','Reabrir',{k:'sm ghost',d:{id:t.id,s:'todo'}}):btn('dia-ok','Concluir',{k:'sm primary',d:{id:t.id,s:'done'}})}</div></div>`).join('')}</div>`:'<p class="empty">Nenhuma tarefa gerada hoje ainda.</p>'}
+ const card=t=>{const T=DIA_TPL[String(t.k).slice(4)]||{},auto=!!T.m,done=t.status==='done';
+  return `<div class="tcard"><div class="row between">${pill(t.dep,'acc')}${done?pill('feita','ok'):auto?pill('conclui sozinha','warn'):''}</div><b>${esc(t.t)}</b>${done?'':`<ol class="small">${(t.s||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`}
+  <div class="row">${done?(auto?'':btn('dia-ok','Reabrir',{k:'sm ghost',d:{id:t.id,s:'todo'}})):`${T.go?btn('dia-ir',T.go[3],{k:'sm'+(auto?' primary':''),d:{m:T.go[0],t:T.go[1],g:T.go[2]}}):''}${auto?'':btn('dia-ok','Concluir',{k:'sm primary',d:{id:t.id,s:'done'}})}`}</div>${!done&&auto?'<p class="muted small">Faça a ação no sistema: a tarefa é concluída automaticamente.</p>':''}</div>`};
+ return `<div class="card stack"><div class="row between"><div><h2>Minha rotina de hoje</h2><p class="muted">${esc(ROLES[role])} · ${fmtData(today)}. Faça as ações no sistema e as tarefas se concluem sozinhas; ao concluir uma, a próxima etapa do fluxo aparece aqui. À meia-noite o dia acaba: o que ficou pendente é apagado e entra uma rotina nova.</p></div><div class="row">${pill(seq+' dia'+(seq===1?'':'s')+' seguidos',seq>0?'ok':'warn')}</div></div>
+ ${L.length?`<div class="bar"><i style="width:${feitas/L.length*100}%"></i></div><p class="muted small">${feitas} de ${L.length} concluídas</p><div class="stack">${L.map(card).join('')}</div>`:'<p class="empty">Nenhuma tarefa gerada hoje ainda.</p>'}
  <div class="row">${btn('dia-go',L.length?'Atualizar minha rotina':'Começar meu dia',{k:'primary sm'})}${btn('dia-mais','Quero mais uma tarefa',{k:'sm'})}</div>${tudo?'<p class="res ok">Rotina concluída. Peça mais uma tarefa ou volte amanhã para uma rotina nova.</p>':''}</div>`}
+A['dia-ir']=el=>go(el.dataset.m,el.dataset.t||undefined,el.dataset.g||undefined);
 A['dia-go']=()=>act(async()=>{const n=await rotinaDoDia();return{msg:n?n+' tarefa(s) na sua rotina de hoje.':'Sua rotina de hoje já está pronta.'}});
 A['dia-mais']=()=>act(async()=>{const t=await maisUmaTarefa(Me.role);return{msg:'Nova tarefa: '+t.t}});
 A['dia-ok']=async el=>{try{const p=await moverTarefa(el.dataset.id,el.dataset.s);if(p)toast('Próxima etapa criada: '+p.t)}catch(e){toast(e.message,'err')}};
@@ -133,3 +136,7 @@ A['duv-open']=()=>{openModal('Dúvidas',`<div class="stack"><div class="f"><labe
  <a id="duv-wa" class="btn primary" href="${whatsLink('',duvTela())}" target="_blank" rel="noopener">Chamar no WhatsApp · ${esc(CONTATO.exib)}</a></div></div>`,null,{onSubmit:false,noFocus:true})};
 document.addEventListener('input',ev=>{if(ev.target.id!=='duv-q')return;const v=ev.target.value,R=document.getElementById('duv-res'),W=document.getElementById('duv-wa');if(R)R.innerHTML=duvRes(v);if(W)W.href=whatsLink(v,duvTela())});
 A['duv-sug']=el=>{const i=document.getElementById('duv-q');if(!i)return;i.value=el.dataset.q;i.dispatchEvent(new Event('input',{bubbles:true}))};
+
+/* conclusão automática das tarefas do dia: confere ao mudar os dados e a cada poucos segundos */
+async function diaCheca(){const f=await diaVerificar();(f||[]).forEach(x=>toast('Tarefa concluída: '+x.t.t+(x.p?'. Próxima etapa: '+x.p.t:'')))}
+Store.on(()=>{diaCheca()});setInterval(diaCheca,4000);

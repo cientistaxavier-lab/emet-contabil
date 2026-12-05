@@ -5,7 +5,7 @@ const test=`
 (async()=>{
  let falhas=0,n=0;const ok=(c,m)=>{n++;if(!c){falhas++;console.log('FAIL '+m)}};
  await Store.init();Me.write=true;Me.uid='u1';Me.nome='Teste';Me.base='diretor';Me.viewAs='diretor';
- await semear('presumido','Cliente Treino A');
+ await semear('presumido','Cliente Treino A');await ensureCarteira();
  // banco
  ok(BANCO.length>=100,'banco tem '+BANCO.length);
  ok(BANCO.every(q=>q.o.length===4&&q.a>=0&&q.a<4&&q.q&&q.e),'formato das questões');
@@ -37,14 +37,31 @@ const test=`
  l=lalur({lair:-10000,adic:0,excl:0,prej:0,periodo:'tri'});ok(l.irpj===0&&l.csll===0&&l.saldoPrej===10000,'LALUR prejuízo vira saldo');
  // rotina do dia
  {const n1=await rotinaDoDia();ok(n1>=9,'rotina cria tarefas (got '+n1+')');ok((await rotinaDoDia())===0,'rotina é idempotente no mesmo dia');
-  const ts=list('tasks').filter(t=>t.dia===today&&t.resp==='estagiario');ok(ts.length===3,'3 tarefas do estagiário');
-  const lanc=list('tasks').find(t=>t.k==='dia:lanc'||t.k==='dia:rasc'||t.k==='dia:conc');const k0=list('tasks').length;
-  const alvo=list('tasks').find(t=>t.dia===today&&/^dia:(lanc|rasc|conc)$/.test(t.k));
-  if(alvo){const px=await moverTarefa(alvo.id,'done');ok(!!px&&G('tasks',px.id),'concluir cria a próxima etapa ('+(px&&px.k)+')');ok(sequenciaDias()===1,'sequência = 1 dia');await moverTarefa(alvo.id,'todo');ok(sequenciaDias()===0,'reabrir tira o dia da sequência');}
-  {const velho={id:'dia_velha',cid:Store.co,ym:curYm,dep:'Fiscal',t:'x',k:'dia:docs',prazo:'2020-01-01',resp:'estagiario',status:'todo',s:[],dia:addDays(today,-1),ts:1};await Store.apply([['put','tasks',velho.id,velho]]);ok(!!G('tasks','dia_velha'),'tarefa velha criada');await rotinaDoDia();ok(!G('tasks','dia_velha'),'pendente de ontem é apagada na virada');
-   const feita=Object.assign({},velho,{id:'dia_feita',status:'done'});await Store.apply([['put','tasks',feita.id,feita]]);await rotinaDoDia();ok(!!G('tasks','dia_feita'),'concluída de ontem fica no histórico');}
+  ok(list('tasks').filter(t=>t.dia===today&&t.resp==='estagiario').length===3,'3 tarefas do estagiário');
+  ok(_elegiveis('estagiario').length>=7,'estagiário tem várias atividades elegíveis ('+_elegiveis('estagiario').join(',')+')');
+  const pr=async k=>{const tk=diaTask(k,'estagiario','_t');await Store.apply([['put','tasks',tk.id,tk]]);return tk.id};
+  const feita=async(id,msg)=>{const f=await diaVerificar();ok(G('tasks',id).status==='done',msg)};
+  Me.viewAs='estagiario';
+  let id=await pr('cadFor');await salvarParceiro({nome:'Fornecedor Teste Ltda',docTipo:'cnpj',doc:'11.222.333/0001-81',uf:'SP',papel:'fornecedor',ind:'9'});await feita(id,'cadFor conclui ao cadastrar fornecedor');
+  id=await pr('cadProd');const prod=await salvarProduto({desc:'Produto de teste',ncm:'84713012',un:'un',preco:'50,00'});await feita(id,'cadProd conclui ao cadastrar produto');
+  id=await pr('pedido');const forn=list('partners').find(p=>p.papel!=='cliente');await criarPedido({fornecedorId:forn.id,itens:[{prodId:prod.id,q:5,v:10}]});await feita(id,'pedido conclui ao criar pedido (estagiário tem alçada)');
+  ok(list('tasks').some(t=>t.k==='dia:entrada'&&t.dia===today),'pedido encadeia a entrada do analista');
+  id=await pr('horas');await apontarHoras({cid:Store.co,dep:'Contábil',data:today,h:'2',desc:'teste'});await feita(id,'horas conclui ao apontar');
+  id=await pr('solic');await criarSolicitacao({cid:Store.co,t:'Extrato de novembro do banco',prazo:addDays(today,5)});await feita(id,'solic conclui ao pedir documento');
+  id=await pr('pendencia');{const pid=nid('d');await Store.apply([['put','pend',pid,{id:pid,t:'Falta extrato do banco',q:'estagiario',ok:false}]])}await feita(id,'pendencia conclui ao registrar');
+  id=await pr('quiz');for(let i=0;i<5;i++)Prog.stat('Quiz',true);await feita(id,'quiz conclui após 5 respostas');
+  {const cli=list('partners').find(p=>p.papel!=='fornecedor'),pd=list('products').find(p=>p.qty>0)||list('products')[0];id=await pr('rascVenda');
+   const nf=montarVenda({clienteId:cli.id,itens:[{prodId:pd.id,q:1}],data:today,cond:30});await Store.apply([['put','nfs',nf.id,nf]]);await feita(id,'rascVenda conclui ao salvar rascunho');
+   const idE=await pr('envRev');const r=await transmitirNF(nf.id);console.log('  envio para revisão:',r.ok?'ok':'com erros: '+r.msg);if(r.ok)await feita(idE,'envRev conclui ao enviar para revisão')}
+  {const b=_banco(),ymE=addMonths(curYm,-1);console.log('  ofx/conc3:',b&&!G('extract',extId(b,ymE))?'testados':'pulados (extrato já existe)');if(b&&!G('extract',extId(b,ymE))){id=await pr('ofx');await importarOFX(b,ymE,ofxExemplo(b,ymE));await feita(id,'ofx conclui ao importar extrato');
+    const ex=G('extract',extId(b,ymE));ok(_abertas()>=3,'há linhas abertas para conciliar');id=await pr('conc3');const abertas=ex.linhas.filter(l=>!l.match).slice(0,3);for(const l of abertas){await lancarLinhaConta(b,ymE,l.id,sugerirConta(l.hist,l.valor).c)}await feita(id,'conc3 conclui ao conciliar 3 linhas')}}
+  Me.viewAs='diretor';
+  {const velho={id:'dia_velha',cid:Store.co,ym:curYm,dep:'Fiscal',t:'x',k:'dia:solic',prazo:'2020-01-01',resp:'estagiario',status:'todo',s:[],dia:addDays(today,-1),ts:1};await Store.apply([['put','tasks',velho.id,velho]]);ok(!!G('tasks','dia_velha'),'tarefa velha criada');await rotinaDoDia();ok(!G('tasks','dia_velha'),'pendente de ontem é apagada na virada');
+   const fe=Object.assign({},velho,{id:'dia_feita',status:'done'});await Store.apply([['put','tasks',fe.id,fe]]);await rotinaDoDia();ok(!!G('tasks','dia_feita'),'concluída de ontem fica no histórico');}
+  ok(sequenciaDias()>=1,'sequência conta os dias com tarefas feitas');
+  await Store.apply(list('tasks').filter(x=>/_t$/.test(x.id)).map(x=>['del','tasks',x.id]));
   const m=await maisUmaTarefa('estagiario');ok(!!m&&m.dia===today,'mais uma tarefa');
-  let err=false;try{for(let i=0;i<6;i++)await maisUmaTarefa('estagiario')}catch(e){err=true}ok(err,'acaba o pool e avisa');}
+  let err=false;try{for(let i=0;i<14;i++)await maisUmaTarefa('estagiario')}catch(e){err=true}ok(err,'acaba o pool e avisa');}
  // central de dúvidas
  {ok(FAQ.length>=25&&FAQ.every(f=>f.q&&f.a&&f.t),'FAQ completa');const casos=[['como fecho o mes','fecho'],['nota de compra','compra'],['conciliacao do banco','concilia'],['meus dados sumiram','dados'],['exame crc','exame'],['o que e cfop','']];
   for(const [q,esp] of casos){const r=faqBuscar(q);ok(r.faq.length+r.gloss.length>0,'busca acha algo para: '+q);if(esp&&r.faq.length)ok(r.faq[0].q.toLowerCase().includes(esp),'1º resultado de "'+q+'" é pertinente ('+r.faq[0].q+')')}
