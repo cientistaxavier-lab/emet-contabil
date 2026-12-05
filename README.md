@@ -24,7 +24,7 @@ O Emet é um sistema web de estudos para estudantes de Ciências Contábeis e pa
 | **Fiscal e obrigações** | Apuração de impostos (Simples e Lucro Presumido), calendário de prazos e simulação de EFD ICMS/IPI, EFD-Contribuições, EFD-Reinf, ECD, ECF, DCTFWeb e PGDAS-D, com conferência antes de "transmitir". |
 | **Folha e departamento pessoal** | Folha de pagamento, férias, 13º, rescisão, encargos e eventos do eSocial. |
 | **Carteira de clientes** | Vários clientes, honorários, solicitações de documentos, legalização e portal do cliente. |
-| **Rotina do dia** | Tarefas diárias por perfil (estagiário, analista, diretor, contador). As do estagiário são ações reais dentro da alçada dele e se concluem sozinhas quando feitas; encadeiam-se com o analista e se renovam à meia-noite. |
+| **Rotina do dia** | Tarefas diárias por perfil (estagiário, analista, diretor, contador). As do estagiário são ações reais dentro da alçada dele e se concluem sozinhas quando feitas; encadeiam-se com o analista e se renovam à meia-noite. Todo perfil pode gerar novas atividades quando terminar. |
 | **Perfis e aprovação** | O estagiário pode fazer o que o analista faz, mas a ação vai para a fila de aprovação. Analista, diretor e contador conferem e aprovam (a ação é executada) ou reprovam com motivo (o estagiário refaz), como em um escritório real. |
 
 ### Academia: estudo e preparação para o CRC

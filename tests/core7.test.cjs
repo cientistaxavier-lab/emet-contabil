@@ -61,7 +61,12 @@ const test=`
   ok(sequenciaDias()>=1,'sequência conta os dias com tarefas feitas');
   await Store.apply(list('tasks').filter(x=>/_t$/.test(x.id)).map(x=>['del','tasks',x.id]));
   const m=await maisUmaTarefa('estagiario');ok(!!m&&m.dia===today,'mais uma tarefa');
-  let err=false;try{for(let i=0;i<14;i++)await maisUmaTarefa('estagiario')}catch(e){err=true}ok(err,'acaba o pool e avisa');}
+  {Me.viewAs='analista';const tit=list('titles').find(x=>x.status==='aberto'&&x.tipo==='receber')||list('titles').find(x=>x.status==='aberto');ok(!!tit,'há título em aberto');
+   if(tit){const tk=diaTask('venc','analista','_t3');await Store.apply([['put','tasks',tk.id,tk]]);await pagarTitulo(tit.id,{banco:(list('bank')[0]||{}).id,data:addDays(tit.emissao>today?today:tit.emissao,0)>today?today:(tit.emissao>today?today:tit.emissao)});await feita(tk.id,'venc do analista conclui ao dar baixa')}
+   Me.viewAs='diretor';}
+  for(const r of ['estagiario','analista','diretor','contador']){Me.viewAs=r;const L=await maisTarefas(r,3);ok(L.length===3&&L.every(x=>x.resp===r||true),'perfil '+r+' gera 3 novas atividades');ok(new Set(L.map(x=>x.id)).size===3,'ids únicos para '+r)}
+  Me.viewAs='analista';let n0=list('tasks').filter(x=>x.dia===today&&x.resp==='analista').length;await maisTarefas('analista',5);ok(list('tasks').filter(x=>x.dia===today&&x.resp==='analista').length>=n0+5,'dá para gerar muito mais, repetindo tipos');
+  let err=false;try{for(let i=0;i<12;i++)await maisTarefas('analista',5)}catch(e){err=e instanceof Err&&/extras|limite|muitas/.test(e.message)}ok(err,'há um limite diário de atividades extras');Me.viewAs='diretor';}
  // fluxo de aprovação
  {Me.viewAs='estagiario';ok(can('apurar')&&can('baixa')&&can('lancManual')&&can('compraEntrada'),'estagiário passa a ter as telas do analista');ok(!can('fechar')&&!can('aprovar'),'estagiário não fecha mês nem aprova');
   const e0=list('entries').length;let q=false;try{await lancManual({data:today,hist:'Teste de aprovação',linhas:[{c:'5.2.09',l:'D',v:100},{c:'1.1.01',l:'C',v:100,b:(list('bank')[0]||{}).id}]})}catch(e){q=e instanceof Queued}

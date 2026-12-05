@@ -110,10 +110,11 @@ function rotinaCard(){const role=Me.role;if(!DIA_POOL[role])return '';const L=li
   <div class="row">${done?(auto?'':btn('dia-ok','Reabrir',{k:'sm ghost',d:{id:t.id,s:'todo'}})):`${T.go?btn('dia-ir',T.go[3],{k:'sm'+(auto?' primary':''),d:{m:T.go[0],t:T.go[1],g:T.go[2]}}):''}${auto?'':btn('dia-ok','Concluir',{k:'sm primary',d:{id:t.id,s:'done'}})}`}</div>${!done&&auto?'<p class="muted small">Faça a ação no sistema: a tarefa é concluída automaticamente.</p>':''}</div>`};
  return `<div class="card stack"><div class="row between"><div><h2>Minha rotina de hoje</h2><p class="muted">${esc(ROLES[role])} · ${fmtData(today)}. Faça as ações no sistema e as tarefas se concluem sozinhas; ao concluir uma, a próxima etapa do fluxo aparece aqui. À meia-noite o dia acaba: o que ficou pendente é apagado e entra uma rotina nova.</p></div><div class="row">${pill(seq+' dia'+(seq===1?'':'s')+' seguidos',seq>0?'ok':'warn')}</div></div>
  ${L.length?`<div class="bar"><i style="width:${feitas/L.length*100}%"></i></div><p class="muted small">${feitas} de ${L.length} concluídas</p><div class="stack">${L.map(card).join('')}</div>`:'<p class="empty">Nenhuma tarefa gerada hoje ainda.</p>'}
- <div class="row">${btn('dia-go',L.length?'Atualizar minha rotina':'Começar meu dia',{k:'primary sm'})}${btn('dia-mais','Quero mais uma tarefa',{k:'sm'})}</div>${tudo?'<p class="res ok">Rotina concluída. Peça mais uma tarefa ou volte amanhã para uma rotina nova.</p>':''}</div>`}
+ <div class="row">${btn('dia-go',L.length?'Atualizar minha rotina':'Começar meu dia',{k:'primary sm'})}${btn('dia-mais3','Gerar novas atividades',{k:'sm primary'})+btn('dia-mais','Só mais uma',{k:'sm'})}</div>${tudo?'<p class="res ok">Rotina concluída. Gere novas atividades ou volte amanhã para uma rotina nova.</p>':''}</div>`}
 A['dia-ir']=el=>go(el.dataset.m,el.dataset.t||undefined,el.dataset.g||undefined);
 A['dia-go']=()=>act(async()=>{const n=await rotinaDoDia();return{msg:n?n+' tarefa(s) na sua rotina de hoje.':'Sua rotina de hoje já está pronta.'}});
-A['dia-mais']=()=>act(async()=>{const t=await maisUmaTarefa(Me.role);return{msg:'Nova tarefa: '+t.t}});
+A['dia-mais']=()=>act(async()=>{const t=await maisUmaTarefa(Me.role);return{msg:'Nova atividade: '+t.t}});
+A['dia-mais3']=()=>act(async()=>{const L=await maisTarefas(Me.role,3);return{msg:L.length+' novas atividades geradas.'}});
 A['dia-ok']=async el=>{try{const p=await moverTarefa(el.dataset.id,el.dataset.s);if(p)toast('Próxima etapa criada: '+p.t)}catch(e){toast(e.message,'err')}};
 async function diaAuto(){const k=Store.co+'|'+today;if(UI._diaK===k||!Me.write||!DIA_POOL[Me.role]||!CFG())return;UI._diaK=k;try{const n=await rotinaDoDia();if(n)toast('Sua rotina de hoje está pronta em Departamentos.')}catch(e){}}
 

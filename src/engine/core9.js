@@ -42,10 +42,21 @@ const DIA_TPL={
  aprovarD:{r:'diretor',dep:'Escritório',t:()=>'Conferir e decidir os pedidos aguardando aprovação',go:['gestao','aprov','ge','Abrir Aprovações'],ok:()=>pendentesAprov().length>0,m:_decididas,s:['Abra Gestão > Aprovações.','Aprove ou reprove com o motivo.'],next:null},
  aprovarC:{r:'contador',dep:'Escritório',t:()=>'Conferir e decidir os pedidos aguardando aprovação',go:['gestao','aprov','ge','Abrir Aprovações'],ok:()=>pendentesAprov().length>0,m:_decididas,s:['Abra Gestão > Aprovações.','Aprove ou reprove com o motivo.'],next:null},
  /* ----- analista, diretor e contador ----- */
- apur:{r:'analista',dep:'Fiscal',t:()=>'Apurar os impostos do mês e conferir as guias',s:['Todas as notas do mês foram lançadas?','Rode a apuração em Fiscal.','Confira se a guia gerada bate com o título no Financeiro.'],next:'guia'},
+ apur:{r:'analista',dep:'Fiscal',t:()=>'Apurar os impostos do mês e conferir as guias',go:['fiscal','apur','fi2','Abrir Apuração'],ok:()=>!G('apur',addMonths(curYm,-1))&&list('nfs').some(n=>n.status==='autorizada'),m:()=>list('apur').length,s:['Todas as notas do mês foram lançadas?','Rode a apuração em Fiscal > Apuração, mês anterior.','Confira se a guia gerada bate com o título no Financeiro.'],next:'guia'},
+ apurRev:{r:'analista',dep:'Fiscal',t:()=>'Revisar a apuração do mês anterior contra as notas',go:['fiscal','apur','fi2','Abrir Apuração'],ok:()=>!!G('apur',addMonths(curYm,-1)),s:['Compare a receita apurada com as notas autorizadas do mês.','A alíquota e o anexo/regime estão corretos?','Anote divergências para o diretor.'],next:null},
  guia:{r:'analista',dep:'Fiscal',t:()=>'Enviar as guias ao cliente com o vencimento',s:['Registre o envio na pasta do cliente.','Destaque a data de vencimento.'],next:null},
- folha:{r:'analista',dep:'Pessoal',t:()=>'Revisar a folha: faltas, horas extras e encargos',s:['Compare o bruto com o mês anterior.','Confira INSS, FGTS e IRRF.','Registre afastamentos antes de lançar.'],next:null},
- venc:{r:'analista',dep:'Financeiro',t:c=>c.vencidos?'Tratar '+c.vencidos+' título(s) vencido(s)':'Revisar os títulos que vencem esta semana',s:['Veja Financeiro, Contas a pagar e receber.','Dê baixa no que foi pago.','Avise o cliente sobre atrasos.'],next:null},
+ folha:{r:'analista',dep:'Pessoal',t:()=>'Processar a folha de pagamento do mês',go:['folha','proc','fo','Abrir Processar folha'],ok:()=>list('emps').length>0&&!G('payroll',addMonths(curYm,-1)),m:()=>list('payroll').length,s:['Confira faltas, atestados e horas extras.','Registre afastamentos antes de lançar.','Processe a folha e confira INSS, FGTS e IRRF.'],next:null},
+ folhaRev:{r:'analista',dep:'Pessoal',t:()=>'Revisar a folha lançada: encargos e comparação com o mês anterior',go:['folha','proc','fo','Abrir Processar folha'],ok:()=>!!G('payroll',addMonths(curYm,-1)),s:['Compare o bruto com o mês anterior.','Confira INSS, FGTS e IRRF por funcionário.'],next:null},
+ venc:{r:'analista',dep:'Financeiro',t:c=>c.vencidos?'Tratar '+c.vencidos+' título(s) vencido(s): dar baixa no que foi pago':'Dar baixa em um título em aberto',go:['financeiro','pagar','fi','Abrir Contas a pagar'],ok:()=>list('titles').some(t=>t.status==='aberto'),m:()=>list('titles').filter(t=>t.status==='pago').length,s:['Abra Financeiro > A pagar (ou A receber).','Escolha um título em aberto e registre a baixa com a data e o banco certos.','Avise o cliente se houver atraso.'],next:null},
+ entregaA:{r:'analista',dep:'Fiscal',t:()=>'Registrar a entrega de uma obrigação do mês',go:['fiscal','obrig','fi2','Abrir Obrigações'],ok:()=>obrigacoes(addMonths(curYm,-1)).some(o=>o.status==='pendente'),m:()=>list('obr').length,s:['Abra Fiscal > Obrigações e veja o que está pendente.','Algumas pedem a apuração feita antes.','Registre a entrega com o número do recibo.'],next:null},
+ entregaC:{r:'contador',dep:'Fiscal',t:()=>'Registrar a entrega de uma obrigação do mês',go:['fiscal','obrig','fi2','Abrir Obrigações'],ok:()=>obrigacoes(addMonths(curYm,-1)).some(o=>o.status==='pendente'),m:()=>list('obr').length,s:['Abra Fiscal > Obrigações e veja o que está pendente.','Gere e confira o arquivo em SPED e declarações antes.','Registre a entrega com o número do recibo.'],next:null},
+ dre:{r:'analista',dep:'Contábil',t:()=>'Revisar a DRE do mês e comparar com o anterior',go:['contabil','dre','ct','Abrir DRE'],s:['A receita bate com as notas do mês?','Alguma despesa fora do padrão?','Anote o que o diretor deve saber.'],next:null},
+ cadRev:{r:'analista',dep:'Cadastros',t:()=>'Conferir os cadastros de clientes e fornecedores (CNPJ e inscrição estadual)',go:['cadastros','parc','ca','Abrir Cadastros'],s:['Procure cliente contribuinte sem IE e CNPJ estranho.','Cadastro errado trava as notas depois.'],next:null},
+ estq:{r:'analista',dep:'Cadastros',t:()=>'Conferir produtos abaixo do estoque mínimo',go:['cadastros','prod','ca','Abrir Produtos e estoque'],s:['Veja os produtos abaixo do mínimo.','Sugira pedidos de compra ao diretor.'],next:null},
+ fluxo:{r:'analista',dep:'Financeiro',t:()=>'Olhar o fluxo de caixa dos próximos 30 dias',go:['financeiro','fluxo','fi','Abrir Fluxo de caixa'],s:['Há semana com saída maior que entrada?','Avise o diretor se faltar caixa.'],next:null},
+ imob:{r:'analista',dep:'Contábil',t:()=>'Revisar o imobilizado e a depreciação',go:['contabil','imob','ct','Abrir Imobilizado'],s:['Todos os bens têm vida útil e taxa?','A depreciação do mês foi lançada?'],next:null},
+ livro:{r:'analista',dep:'Fiscal',t:()=>'Conferir os livros de entrada e saída',go:['fiscal','livro','fi2','Abrir Livros'],s:['Os totais batem com as notas?','Nota cancelada ou duplicada aparece?'],next:null},
+ rentab:{r:'diretor',dep:'Escritório',t:()=>'Ver a rentabilidade por cliente do escritório',go:['escritorio','hon','es','Abrir Honorários e horas'],s:['Qual cliente dá mais horas que honorário?','Decida se reajusta o honorário ou muda o escopo.'],next:null},
  bal:{r:'analista',dep:'Contábil',t:()=>'Revisar o balancete e as contas de transição',s:['O balancete fecha (débitos = créditos)?','Há saldo estranho em conta de transição?','Lance depreciação e provisões.'],next:null},
  aprov:{r:'diretor',dep:'Fiscal',t:c=>c.aguard?'Aprovar ou devolver '+c.aguard+' nota(s) aguardando':'Revisar as notas emitidas na semana',s:['Abra as notas aguardando aprovação.','Autorize só sem erro na validação.','Devolva com o motivo escrito.'],next:null},
  prazos:{r:'diretor',dep:'Fiscal',t:()=>'Olhar o calendário de prazos dos próximos 10 dias',s:['Abra Obrigações e veja o que vence.','Quem está atrasado? Cobre o responsável.'],next:null},
@@ -54,7 +65,7 @@ const DIA_TPL={
  obr:{r:'contador',dep:'Fiscal',t:c=>c.obrPend?'Revisar '+c.obrPend+' obrigação(ões) ainda pendente(s)':'Revisar as obrigações acessórias do mês',s:['Confira cada arquivo gerado antes de transmitir.','Registre o recibo da entrega.'],next:null},
  cert:{r:'contador',dep:'Contábil',t:()=>'Revisar o balanço e a DRE do período',s:['Ativo = Passivo + PL?','O resultado faz sentido para o negócio?'],next:null}
 };
-const DIA_POOL={estagiario:['cadFor','cadProd','pedido','rascVenda','sApur','ofx','conc3','sBaixa','pendencia','sLanc','solic','sFolha','horas','quiz','treino'],analista:['aprovar','apur','folha','venc','bal'],diretor:['aprovarD','aprov','prazos','inad','fech'],contador:['aprovarC','obr','cert']};
+const DIA_POOL={estagiario:['cadFor','cadProd','pedido','rascVenda','sApur','ofx','conc3','sBaixa','pendencia','sLanc','solic','sFolha','horas','quiz','treino'],analista:['aprovar','apur','apurRev','folha','folhaRev','venc','entregaA','bal','dre','cadRev','estq','fluxo','imob','livro'],diretor:['aprovarD','aprov','prazos','inad','fech','dre','fluxo','rentab'],contador:['aprovarC','obr','entregaC','cert','dre','livro']};
 const _elegiveis=role=>(DIA_POOL[role]||[]).filter(k=>{const T=DIA_TPL[k];try{return !T.ok||T.ok()}catch(e){return false}});
 function diaCtx(){
  const ym=addMonths(curYm,-1);let obrPend=0;try{obrPend=obrigacoes(ym).filter(o=>o.status==='pendente').length}catch(e){}
@@ -74,10 +85,20 @@ async function rotinaDoDia(){
  list('tasks').forEach(t=>{if(!/^dia:/.test(t.k||'')||!t.dia||t.dia>=today)return;if(t.status!=='done'||t.dia<lim){ops.push(['del','tasks',t.id]);limpas++}});
  if(!ops.length)return 0;await Store.apply(ops);return ops.length-limpas}
 /* mais uma tarefa do perfil, fora da rotina inicial */
-async function maisUmaTarefa(role){
- need('tarefas');const pool=_elegiveis(role);const ja=new Set(list('tasks').filter(t=>t.dia===today&&t.resp===role).map(t=>t.k));
- const key=pool.find(k=>!ja.has('dia:'+k));if(!key)E('Você já recebeu todos os tipos de tarefa de hoje. Volte amanhã para uma rotina nova.');
- const t=diaTask(key,role);await Store.apply([['put','tasks',t.id,t]]);return t}
+/* gera novas atividades fora da rotina inicial: primeiro tipos ainda não dados hoje, depois repete os que se fazem de verdade no sistema */
+const MAIS_LIMITE=24;
+async function maisTarefas(role,n){
+ need('tarefas');n=n||1;const feitas=()=>list('tasks').filter(t=>t.dia===today&&t.resp===role);
+ const extras=feitas().filter(t=>/_x\d+$/.test(t.id)).length;if(extras>=MAIS_LIMITE)E('Você já gerou muitas atividades extras hoje ('+MAIS_LIMITE+'). Conclua algumas, ou volte amanhã para uma rotina nova.');
+ const pool=_elegiveis(role);if(!pool.length)E('Não há atividades disponíveis para o seu perfil agora. Faça algo no sistema e tente de novo.');
+ const ops=[],out=[],ja=new Set(feitas().map(t=>t.k));
+ const novos=pool.filter(k=>!ja.has('dia:'+k)),rep=pool.filter(k=>ja.has('dia:'+k));
+ const rep2=rep.filter(k=>DIA_TPL[k].m).concat(rep.filter(k=>!DIA_TPL[k].m));
+ const ordem=novos.concat(rep2);
+ for(let i=0;i<n&&extras+out.length<MAIS_LIMITE;i++){const key=ordem[i%ordem.length],cont=feitas().filter(t=>t.k==='dia:'+key).length+out.filter(t=>t.k==='dia:'+key).length;
+  const t=diaTask(key,role,cont?'_x'+cont:'');if(G('tasks',t.id)||out.some(o=>o.id===t.id)){t.id+='_x'+(cont+1+i)}out.push(t);ops.push(['put','tasks',t.id,t])}
+ await Store.apply(ops);return out}
+async function maisUmaTarefa(role){return (await maisTarefas(role,1))[0]}
 /* encadeamento: ao concluir, cria a próxima etapa */
 function proximaDaCadeia(t){if(!t||!/^dia:/.test(t.k||'')||t.prox)return null;const T=DIA_TPL[t.k.slice(4)];if(!T||!T.next)return null;return diaTask(T.next,t.resp,'_'+t.id.slice(-6))}
 /* sequência de dias de estudo */

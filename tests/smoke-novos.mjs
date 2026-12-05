@@ -87,6 +87,16 @@ ok(/Aprovado e executado/.test(await p.textContent('body')), 'analista aprova e 
 await p.evaluate(() => window.__emet.go('contabil', 'diario', 'ct')); await p.waitForTimeout(300);
 ok(/Teste de aprovação pela tela/.test(await p.textContent('body')), 'lançamento aparece no diário após aprovar');
 await p.selectOption('#roleSel', 'diretor'); await p.waitForTimeout(300);
+// gerar novas atividades em cada perfil
+for (const role of ['estagiario', 'analista', 'diretor', 'contador']) {
+  await p.selectOption('#roleSel', role); await p.waitForTimeout(300);
+  await p.evaluate(() => window.__emet.go('escritorio', 'depto', 'es')); await p.waitForTimeout(400);
+  const antes = (await p.$$('.tcard [data-a=dia-ir], .tcard [data-a=dia-ok]')).length;
+  await p.click('[data-a=dia-mais3]'); await p.waitForTimeout(500);
+  const depois = (await p.$$('.tcard [data-a=dia-ir], .tcard [data-a=dia-ok]')).length;
+  ok(depois > antes, 'perfil ' + role + ': "Gerar novas atividades" adicionou tarefas (' + antes + ' → ' + depois + ')');
+}
+await p.selectOption('#roleSel', 'diretor'); await p.waitForTimeout(300);
 // dúvidas
 await p.click('[data-a=duv-open]'); ok(/Perguntas frequentes/.test(await p.textContent('body')), 'central de dúvidas abre');
 await p.fill('#duv-q', 'como fecho o mes'); await p.waitForTimeout(150);
