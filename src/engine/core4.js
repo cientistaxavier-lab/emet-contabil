@@ -50,7 +50,12 @@ async function gerarTarefas(ym){
  if(!n)E('Todas as tarefas de '+mesNome(ym)+' já foram geradas.');
  await Store.apply([...ops,aud('Gerou tarefas dos departamentos',ym,n+' tarefa(s)')]);return n;
 }
-async function moverTarefa(id,status){need('tarefas');const t=clone(G('tasks',id));if(!t)E('Tarefa não encontrada.');t.status=status;if(status==='done'){t.feitoPor=Me.nome;t.feitoEm=today}else{delete t.feitoPor;delete t.feitoEm}await Store.apply([['put','tasks',id,t]])}
+async function moverTarefa(id,status){need('tarefas');const t=clone(G('tasks',id));if(!t)E('Tarefa não encontrada.');const antes=t.status;t.status=status;if(status==='done'){t.feitoPor=Me.nome;t.feitoEm=today}else{delete t.feitoPor;delete t.feitoEm}
+ const ops=[['put','tasks',id,t]];let prox=null;
+ if(status==='done'&&antes!=='done'&&typeof proximaDaCadeia==='function'){prox=proximaDaCadeia(t);if(prox&&!G('tasks',prox.id)){t.prox=prox.id;ops.push(['put','tasks',prox.id,prox])}}
+ await Store.apply(ops);
+ if(typeof diaMarcar==='function'&&/^dia:/.test(t.k||'')){if(status==='done'&&antes!=='done')diaMarcar(1);else if(antes==='done'&&status!=='done')diaMarcar(-1)}
+ return prox}
 async function novaTarefa(o){need('tarefas');if(String(o.t||'').trim().length<4)E('Descreva a tarefa.');if(!G('clients',o.cid))E('Escolha o cliente.');const id=nid('t');
  await Store.apply([['put','tasks',id,{id,cid:o.cid,ym:ymOf(o.prazo||today),dep:o.dep,t:String(o.t).trim(),k:'manual',prazo:o.prazo||today,resp:o.resp||'analista',status:'todo',s:[],ts:Date.now()}]])}
 

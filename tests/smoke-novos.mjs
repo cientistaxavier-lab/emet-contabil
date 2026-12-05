@@ -47,6 +47,14 @@ for (const k of ['ecd', 'ecf', 'reinf', 'dirf', 'contrib']) {
   await p.selectOption('#sp-k', k); await p.click('[data-a=sp-gen]'); await p.waitForTimeout(250);
   ok(/Gerar|conferir|Arquivo|✓|erro|aviso/i.test(await p.textContent('body')), 'gera ' + k);
 }
+// rotina do dia
+await p.evaluate(() => window.__emet.go('escritorio', 'depto', 'es')); await p.waitForTimeout(400);
+ok(/Minha rotina de hoje/.test(await p.textContent('body')), 'rotina do dia aparece em Departamentos');
+const antes = (await p.$$('[data-a=dia-ok][data-s=done]')).length;
+ok(antes >= 1, 'há tarefas para concluir (' + antes + ')');
+await p.click('[data-a=dia-ok][data-s=done]'); await p.waitForTimeout(400);
+ok(/1 dia seguido/.test(await p.textContent('body')), 'sequência passa a 1 dia');
+await p.click('[data-a=dia-mais]'); await p.waitForTimeout(300);
 // backup
 await p.evaluate(() => window.__emet.go('gestao', 'dados', 'ge')); await p.waitForTimeout(300);
 ok(/backup/i.test(await p.textContent('body')), 'backup aparece em Dados');

@@ -1,6 +1,6 @@
 global.localStorage={_d:{},getItem(k){return this._d[k]||null},setItem(k,v){this._d[k]=v},removeItem(k){delete this._d[k]},key(i){return Object.keys(this._d)[i]},get length(){return Object.keys(this._d).length}};
 const fs=require('fs'),path=require('path'),os=require('os');const E=path.join(__dirname,'..','src','engine');
-const src=['lib.js','core1.js','core2.js','core3.js','core4.js','core5.js','bank.js','core6.js','core7.js','core8.js','docs.js'].map(f=>fs.readFileSync(path.join(E,f),'utf8')).join('\n');
+const src=['lib.js','core1.js','core2.js','core3.js','core4.js','core5.js','bank.js','core6.js','core7.js','core8.js','core9.js','docs.js'].map(f=>fs.readFileSync(path.join(E,f),'utf8')).join('\n');
 const test=`
 (async()=>{
  let falhas=0,n=0;const ok=(c,m)=>{n++;if(!c){falhas++;console.log('FAIL '+m)}};
@@ -35,6 +35,14 @@ const test=`
  mi=meiCalc({ativ:'comercio',fat:50000,mesesAno:6});ok(mi.lim===40500&&mi.sit==='excesso acima de 20%','MEI proporcional 6 meses');
  let l=lalur({lair:100000,adic:20000,excl:0,prej:50000,periodo:'tri'});ok(l.lrAnt===120000&&l.comp===36000&&l.lr===84000&&near(l.irpj,12600+2400)&&near(l.csll,10800),'LALUR compensação 30%');
  l=lalur({lair:-10000,adic:0,excl:0,prej:0,periodo:'tri'});ok(l.irpj===0&&l.csll===0&&l.saldoPrej===10000,'LALUR prejuízo vira saldo');
+ // rotina do dia
+ {const n1=await rotinaDoDia();ok(n1>=9,'rotina cria tarefas (got '+n1+')');ok((await rotinaDoDia())===0,'rotina é idempotente no mesmo dia');
+  const ts=list('tasks').filter(t=>t.dia===today&&t.resp==='estagiario');ok(ts.length===3,'3 tarefas do estagiário');
+  const lanc=list('tasks').find(t=>t.k==='dia:lanc'||t.k==='dia:rasc'||t.k==='dia:conc');const k0=list('tasks').length;
+  const alvo=list('tasks').find(t=>t.dia===today&&/^dia:(lanc|rasc|conc)$/.test(t.k));
+  if(alvo){const px=await moverTarefa(alvo.id,'done');ok(!!px&&G('tasks',px.id),'concluir cria a próxima etapa ('+(px&&px.k)+')');ok(sequenciaDias()===1,'sequência = 1 dia');await moverTarefa(alvo.id,'todo');ok(sequenciaDias()===0,'reabrir tira o dia da sequência');}
+  const m=await maisUmaTarefa('estagiario');ok(!!m&&m.dia===today,'mais uma tarefa');
+  let err=false;try{for(let i=0;i<6;i++)await maisUmaTarefa('estagiario')}catch(e){err=true}ok(err,'acaba o pool e avisa');}
  console.log(falhas?'FALHAS: '+falhas:'  ok '+n+' verificações');
 })().catch(e=>{console.log('ERRO FATAL',e.stack||e);process.exitCode=1});
 `;

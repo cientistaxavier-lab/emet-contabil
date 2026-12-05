@@ -45,6 +45,7 @@ Quer reativar a geração de questões? Veja a seção "Próximos passos" em `do
 - **Tabelas por vigência**: cada parâmetro mostra vigência, fonte e data da última revisão.
 - **Progresso**: meta semanal, histórico dos últimos 7 dias, desempenho por matéria e certificado de estudos em PNG.
 - **Acessibilidade**: tamanho do texto, alto contraste, link para pular ao conteúdo, respeito a "reduzir movimento".
+- **Rotina do dia** por perfil (estagiário, analista, diretor, contador): gerada sozinha a cada novo dia, com tarefas encadeadas (ao concluir uma, surge a próxima etapa), botão "Quero mais uma tarefa" e sequência de dias seguidos.
 - Dois novos cenários em **Caça ao erro** (CNPJ inválido e lançamento em duplicidade).
 
 Todo o conteúdo é didático. Tabelas e alíquotas precisam ser conferidas na legislação vigente antes de qualquer uso profissional.

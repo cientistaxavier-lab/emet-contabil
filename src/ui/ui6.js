@@ -14,7 +14,7 @@ function chromeData(){const cfg=CFG()||{},cl=G('clients',Store.co);const reg={si
  return{hidden:Me.role==='cliente'||!UI.wt.length,tabs:UI.wt.map(t=>({id:t.id,label:modNome(t.mod),sub:cliCurto(t.co),on:t.id===UI.wtOn})),
   status:{db:Store.mode==='db',empresa:(cl&&cl.nome)||cfg.nome||'—',regime:reg,comp:mesCurto(UI.ym),fechada:isClosed(UI.ym),perfil:ROLES[Me.role],salvo:ls}}}
 /* a barra de abas e a barra de status são componentes React (src/components/WorkTabs.jsx e StatusBar.jsx): aqui só publicamos os dados */
-function chromeUpdate(){trackTab();if(typeof tourAuto==='function')tourAuto();const d=chromeData();window.__emetChrome=d;window.dispatchEvent(new CustomEvent('emet:chrome',{detail:d}))}
+function chromeUpdate(){trackTab();if(typeof tourAuto==='function')tourAuto();if(typeof diaAuto==='function')diaAuto();const d=chromeData();window.__emetChrome=d;window.dispatchEvent(new CustomEvent('emet:chrome',{detail:d}))}
 A['wt-go']=el=>act(async()=>{const t=UI.wt.find(x=>x.id===el.dataset.id);if(!t)return;const prev=UI.wt.find(x=>x.id===UI.wtOn);if(prev)prev.tab=clone(UI.tab);
  if(t.co!==Store.co)await Store.switchCo(t.co);UI.nfId=null;UI.nf=null;UI.pcId=null;UI.pcRep=null;Object.assign(UI.tab,t.tab||{});UI.mod=t.mod;UI.wtOn=t.id;if(location.hash!=='#'+t.mod)location.hash=t.mod},false);
 A['wt-x']=el=>{const i=UI.wt.findIndex(x=>x.id===el.dataset.id);if(i<0||UI.wt.length<2)return;const wasOn=UI.wt[i].id===UI.wtOn;UI.wt.splice(i,1);if(wasOn){UI.wtOn=null;const n=UI.wt[Math.min(i,UI.wt.length-1)];A['wt-go']({dataset:{id:n.id}})}else{UI._force=true;render();UI._force=false}};
