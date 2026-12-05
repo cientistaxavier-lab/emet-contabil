@@ -82,12 +82,12 @@ const PERM={
 };
 const Me={uid:'local',nome:'Você',base:'diretor',viewAs:null,owner:true,write:true,local:true,_sudo:false,get role(){return this.viewAs||this.base}};
 function need(a){if(Me._sudo)return;const p=PERM[a];if(!p)return;if(!p[0].includes(Me.role))E(ROLES[Me.role]+' não pode '+p[1]+'. '+(p[2]||'Peça a quem tem a alçada.'))}
-const can=a=>{const p=PERM[a];return !p||p[0].includes(Me.role)};
+let can=a=>{const p=PERM[a];return !p||p[0].includes(Me.role)};
 const aud=(acao,ref,det)=>{const id=nid('a');return['put','audit',id,{id,ts:Date.now(),data:today,uid:Me.uid,nome:Me.nome,role:Me.role,acao,ref:ref||'',det:det||''}]};
 
 /* ---------- banco de dados: compartilhado (db) ou local ---------- */
 const GCOLLS=['team','clients','obr','reqs','hon','horas','tasks','legal'];
-const COLLS=['cfg','partners','products','nfs','purchases','titles','entries','bank','bankmoves','extract','concils','apur','payroll','emps','assets','depr','closes','pend','audit','afast','dpev','rules'];
+const COLLS=['cfg','partners','products','nfs','purchases','titles','entries','bank','bankmoves','extract','concils','apur','payroll','emps','assets','depr','closes','pend','audit','afast','dpev','rules','aprov'];
 const LKEY='emet.v1.data',GKEY='emet.v1.global',CKEY='emet.co';
 const coKey=co=>co==='c0'?LKEY:'emet.co.'+co;
 /* Fora do Claude (GitHub Pages, Codespaces) o download usa o próprio navegador. Os demais recursos (sample, assets, db) dependem do Claude e ficam indisponíveis. */

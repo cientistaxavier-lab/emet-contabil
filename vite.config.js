@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
  * Ao migrar uma tela para React, remova o arquivo daqui. Veja docs/MIGRACAO.md.
  */
 const ORDER = [
-  'engine/lib.js', 'engine/core1.js', 'engine/core2.js', 'engine/core3.js', 'engine/core4.js', 'engine/core5.js', 'engine/bank.js', 'engine/core6.js', 'engine/core7.js', 'engine/core8.js', 'engine/core9.js', 'engine/faq.js', 'engine/docs.js',
+  'engine/lib.js', 'engine/core1.js', 'engine/core2.js', 'engine/core3.js', 'engine/core4.js', 'engine/core5.js', 'engine/bank.js', 'engine/core6.js', 'engine/core7.js', 'engine/core8.js', 'engine/core9.js', 'engine/core10.js', 'engine/faq.js', 'engine/docs.js',
   'ui/ui1.js', 'ui/ui2.js', 'ui/ui3.js', 'ui/ui4.js', 'ui/ui5.js', 'ui/ui6.js', 'ui/ui7.js',
 ];
 const ID = 'virtual:emet-legacy';

@@ -43,7 +43,7 @@ const mv=()=>{const o={};$$$('#modal [name]').forEach(el=>{const n=el.name;if(n.
 async function act(fn,ok){
  if(UI.busy)return;UI.busy=true;let res;
  try{const r=await fn();res=r===undefined?true:r;if(ok!==false)toast(typeof ok==='string'?ok:(r&&r.msg)||'Feito.','ok')}
- catch(e){res=undefined;if(e instanceof Err)showErr(e.message);else{console.error(e);showErr('Erro inesperado: '+(e&&e.message||e))}}
+ catch(e){res=undefined;if(e instanceof Queued)res=true;else if(e instanceof Err)showErr(e.message);else{console.error(e);showErr('Erro inesperado: '+(e&&e.message||e))}}
  finally{UI.busy=false;UI._force=true;render();UI._force=false}
  return res;
 }
@@ -101,6 +101,8 @@ function fila(){
  const M0=addMonths(curYm,-1),fm=firstMonth();
  if(fm&&fm<=M0&&!isClosed(M0)){const ck=closeChecks(M0),ok=ck.filter(c=>c.ok).length;add('Fechamento de '+mesNome(M0)+': '+ok+' de '+ck.length+' itens prontos',ck.filter(c=>!c.ok).map(c=>c.t).join('; ')||'Pronto para o diretor fechar.','contabil','fech','ct',ok===ck.length?'ok':'warn')}
  if(r==='contador'||r==='analista'){const ob=[];for(let m=fm||curYm;m<curYm;m=addMonths(m,1))ob.push(...obrigacoes(m).filter(o=>o.status==='pendente'&&(r==='contador'?o.resp==='Contabilidade':o.resp==='Analista')));if(ob.length)add(ob.length+' obrigação(ões) a entregar','Veja prazos e atrasos no módulo Fiscal.','fiscal','obrig','fi',ob.some(o=>o.atraso>0)?'err':'warn')}
+ {const ap=pendentesAprov();if(ap.length&&can('aprovar'))add(ap.length+' pedido(s) do estagiário aguardando sua aprovação',ap.slice(0,3).map(a=>a.desc).join('; '),'gestao','aprov','ge','warn');
+  const rp=list('aprov').filter(a=>a.status==='reprovada');if(rp.length&&r==='estagiario')add(rp.length+' pedido(s) reprovado(s) para você refazer',rp.slice(0,3).map(a=>a.desc+' — '+(a.motivo||'')).join('; '),'gestao','aprov','ge','err');}
  const pd=list('pend').filter(p=>!p.ok&&p.q===r);if(pd.length)add(pd.length+' pendência(s) para o seu perfil',pd.map(p=>p.t).join('; '),'gestao','pend','ge','warn');
  const al=auditoria().filter(a=>a.sev==='alta');if(al.length&&(r==='diretor'||r==='analista'))add(al.length+' alerta(s) de gravidade alta na auditoria',al.map(a=>a.t).join('; '),'gestao','aud','ge','err');
  filaOffice(F,add);

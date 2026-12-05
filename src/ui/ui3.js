@@ -48,7 +48,8 @@ A['fo-calc']=()=>{UI._force=true;render();UI._force=false};
 function csvOf(rows){return '﻿'+rows.map(r=>r.map(c=>{c=String(c==null?'':c);return /[;"\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(';')).join('\r\n')}
 VIEWS.gestao=function(){
  const cfg=CFG();if(!cfg)return head('Gestão e auditoria')+`<div class="card stack"><h2>Nenhuma empresa</h2>${can('seed')?`<div class="row">${btn('seed','Carregar exemplo: Lucro Presumido',{k:'primary',d:{r:'presumido'}})}${btn('seed','Carregar exemplo: Simples Nacional',{d:{r:'simples'}})}</div>`:'<p class="muted">Peça ao diretor para carregar os dados.</p>'}</div>`+equipeCard();
- const items=[['aud','Auditoria'],['pend','Pendências'],['pacote','Pacote mensal'],['eq','Equipe'],['dados','Dados']];const t=curTab('ge','aud',items);let b='';
+ const items=[['aud','Auditoria'],['aprov','Aprovações'],['pend','Pendências'],['pacote','Pacote mensal'],['eq','Equipe'],['dados','Dados']];const t=curTab('ge','aud',items);let b='';
+ if(t==='aprov')b=aprovView();
  if(t==='aud'){const A1=auditoria(),log=list('audit').sort((a,b)=>b.ts-a.ts).slice(0,60);
   b=`<div class="card stack"><h2>O sistema leu os livros e achou</h2>${A1.length?A1.map(a=>`<div class="res ${a.sev==='alta'?'err':a.sev==='media'?'warn':''}"><div class="row"><span class="pill ${a.sev==='alta'?'err':a.sev==='media'?'warn':''}">${esc(a.sev)}</span><b>${esc(a.t)}</b></div><p>${esc(a.det)}</p><p class="muted small">${esc(a.p)}</p>${a.go?btn('goto','Abrir módulo',{k:'sm',d:{m:a.go}}):''}</div>`).join(''):'<p class="res ok">Nenhuma inconsistência encontrada.</p>'}</div>
   <div class="card stack"><h2>Trilha de auditoria</h2>${table([{h:'Quando',f:l=>`<span class="small">${new Date(l.ts).toLocaleString('pt-BR')}</span>`},{h:'Quem',f:l=>esc(l.nome)+'<br>'+pill(ROLES[l.role]||l.role)},{h:'Ação',f:l=>`<b>${esc(l.acao)}</b>${l.det?`<br><span class="muted small">${esc(l.det)}</span>`:''}`}],log,{empty:'Sem registros.'})}</div>`}
@@ -257,7 +258,7 @@ A.tab=el=>{UI.tab[el.dataset.g]=el.dataset.v;render()};
 A['modal-x']=()=>closeModal();
 A['modal-ok']=async()=>{const m=UI.modal;if(!m||!m.onSubmit||UI.busy)return;const v=mv();const e=$('#modal-err');if(e)e.hidden=true;
  const r=await act(()=>m.onSubmit(v),m.opt.msg||'Salvo.');if(r!==undefined&&UI.modal===m)closeModal()};
-document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el||/^(SELECT)$/.test(el.tagName)||(el.tagName==='INPUT'))return;const f=A[el.dataset.a];if(f){if(el.disabled)return;try{const r=f(el,ev);if(r&&r.catch)r.catch(e=>toast(e.message,'err'))}catch(e){e instanceof Err?toast(e.message,'err'):console.error(e)}}});
+document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el||/^(SELECT)$/.test(el.tagName)||(el.tagName==='INPUT'))return;const f=A[el.dataset.a];if(f){if(el.disabled)return;try{const r=f(el,ev);if(r&&r.catch)r.catch(e=>{if(!(e instanceof Queued))toast(e.message,'err')})}catch(e){if(e instanceof Queued)return;e instanceof Err?toast(e.message,'err'):console.error(e)}}});
 document.addEventListener('change',ev=>{const el=ev.target;if(el.dataset&&el.dataset.a&&(el.tagName==='SELECT'||el.tagName==='INPUT')){const f=A[el.dataset.a];if(f)f(el,ev)}});
 document.addEventListener('input',ev=>{const el=ev.target;const d=el.dataset||{};
  if(d.bind){setp(ctxObj(d.ctx),d.bind,el.value)}

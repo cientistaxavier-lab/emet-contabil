@@ -9,6 +9,8 @@ const _abertas=()=>list('extract').reduce((a,e)=>a+e.linhas.filter(l=>!l.match).
 const _respondidas=()=>Object.values(Prog.d.stats||{}).reduce((a,x)=>a+x.t,0);
 const _cenOk=()=>Object.values(Prog.d.scen||{}).filter(x=>x.ok).length;
 const _forn=()=>list('partners').filter(p=>p.papel!=='cliente').length;
+const _env=n=>list('aprov').filter(a=>a.nome===n).length;
+const _decididas=()=>list('aprov').filter(a=>a.status!=='pendente').length;
 const _banco=()=>(list('bank')[0]||{}).id;
 const DIA_TPL={
  /* ----- estagiário: tudo aqui está dentro da alçada do perfil ----- */
@@ -24,12 +26,21 @@ const DIA_TPL={
  horas:{r:'estagiario',dep:'Escritório',t:()=>'Apontar as horas trabalhadas hoje',go:['escritorio','hon','es','Abrir Honorários e horas'],ok:()=>list('clients').length>0,m:()=>list('horas').length,s:['Abra Escritório > Honorários e horas e clique em Apontar horas.','Escolha o cliente, o departamento, a data e quantas horas levou.','Descreva o que fez em uma frase. É assim que o escritório sabe se o cliente dá lucro.'],next:null},
  quiz:{r:'estagiario',dep:'Estudo',t:()=>'Responder 5 questões na Academia',go:['academia','quiz','ac','Abrir Quiz'],m:_respondidas,d:5,s:['Abra Academia > Quiz (ou Casos práticos).','Responda 5 questões e leia a explicação de cada uma, inclusive as que acertar.','A tarefa se conclui sozinha.'],next:null},
  treino:{r:'estagiario',dep:'Estudo',t:()=>'Resolver um cenário da Caça ao erro',go:['academia','cacar','ac','Abrir Caça ao erro'],ok:()=>typeof isTreino==='function'&&isTreino(),m:_cenOk,s:['Abra Academia > Caça ao erro e plante um cenário.','Ache o problema, corrija pelo caminho certo no sistema e clique em Verificar.','Só conta quando a verificação passa.'],next:null},
+ /* ----- estagiário com alçada de analista: a ação vai para aprovação ----- */
+ sApur:{r:'estagiario',dep:'Fiscal',t:()=>'Apurar os impostos do mês e enviar para aprovação',go:['fiscal','apur','fi2','Abrir Apuração'],ok:()=>{const m=addMonths(curYm,-1);return !G('apur',m)&&list('nfs').some(n=>n.status==='autorizada')},m:()=>_env('apurar'),s:['Abra Fiscal > Apuração e escolha o mês anterior.','Rode a apuração: o sistema não executa, envia para o analista aprovar.','Acompanhe em Gestão > Aprovações. Se for reprovada, leia o motivo e refaça.'],next:null},
+ sBaixa:{r:'estagiario',dep:'Financeiro',t:()=>'Dar baixa em um título pago e enviar para aprovação',go:['financeiro','pagar','fi','Abrir Contas a pagar'],ok:()=>list('titles').some(t=>t.status==='aberto'),m:()=>_env('pagarTitulo'),s:['Abra Financeiro > A pagar (ou A receber) e escolha um título em aberto.','Registre a baixa: o sistema envia para aprovação em vez de baixar.','Confira a data e o valor antes de enviar.'],next:null},
+ sLanc:{r:'estagiario',dep:'Contábil',t:()=>'Fazer um lançamento contábil manual e enviar para aprovação',go:['contabil','diario','ct','Abrir Diário'],m:()=>_env('lancManual'),s:['Aperte F2 (ou use Contabilidade > Diário).','Débito e crédito precisam fechar. Escreva um histórico claro.','Ao salvar, o lançamento vai para o analista aprovar.'],next:null},
+ sFolha:{r:'estagiario',dep:'Pessoal',t:()=>'Processar a folha do mês e enviar para aprovação',go:['folha','proc','fo','Abrir Processar folha'],ok:()=>list('emps').length>0&&!G('payroll',addMonths(curYm,-1)),m:()=>_env('lancarFolha'),s:['Abra Folha e pessoas > Processar folha, mês anterior.','Confira faltas e horas extras antes.','O lançamento da folha vai para aprovação.'],next:null},
  /* ----- etapas seguintes do fluxo (conferência manual) ----- */
  entrada:{r:'analista',dep:'Compras',t:()=>'Dar entrada em uma compra após a conferência de 3 vias',go:['compras','','','Abrir Compras'],ok:()=>list('purchases').some(p=>['pedido','nota'].includes(p.status)),m:()=>_vivos('entrada'),s:['Abra Compras e abra o pedido criado pelo estagiário.','Registre a nota recebida e confira as 3 vias (pedido, nota, o que chegou).','Dê entrada só se tudo bater; senão, recuse a nota.'],next:'conf'},
  conf:{r:'estagiario',dep:'Contábil',t:()=>'Conferir o lançamento da compra no Diário (só leitura)',go:['contabil','diario','ct','Abrir Diário'],s:['Abra Contabilidade > Diário e ache o lançamento da entrada.','Débito em estoque e crédito em fornecedores? O valor bate com a nota?','Se algo estiver errado, avise o analista: estorno é com ele.'],next:'arq'},
  arq:{r:'estagiario',dep:'Contábil',t:()=>'Arquivar o comprovante no pacote do mês',go:['gestao','pacote','ge','Abrir Pacote mensal'],s:['Abra Gestão > Pacote mensal.','Confirme que a nota e o comprovante da compra estão na lista do mês.'],next:null},
  rev:{r:'analista',dep:'Fiscal',t:()=>'Revisar a nota enviada pelo estagiário',go:['vendas','fila','vn','Abrir Fila de aprovação'],m:()=>list('nfs').filter(n=>n.status==='autorizada').length,s:['Abra Vendas e notas > Fila de aprovação.','Releia CFOP, CST e destaque de impostos.','Aprove e transmita, ou devolva com o motivo.'],next:null},
  conc2:{r:'analista',dep:'Contábil',t:()=>'Concluir a conciliação revisando o que o estagiário preparou',go:['financeiro','banco','fi','Abrir Bancos e conciliação'],s:['O saldo do extrato bate com o razão do banco?','Revise as linhas lançadas pelo estagiário e conclua a conciliação.'],next:null},
+ /* ----- quem aprova ----- */
+ aprovar:{r:'analista',dep:'Escritório',t:()=>'Conferir e decidir os pedidos que o estagiário enviou',go:['gestao','aprov','ge','Abrir Aprovações'],ok:()=>pendentesAprov().length>0,m:_decididas,s:['Abra Gestão > Aprovações.','Leia o pedido e os detalhes: está certo e completo?','Aprove (executa) ou reprove com o motivo.'],next:null},
+ aprovarD:{r:'diretor',dep:'Escritório',t:()=>'Conferir e decidir os pedidos aguardando aprovação',go:['gestao','aprov','ge','Abrir Aprovações'],ok:()=>pendentesAprov().length>0,m:_decididas,s:['Abra Gestão > Aprovações.','Aprove ou reprove com o motivo.'],next:null},
+ aprovarC:{r:'contador',dep:'Escritório',t:()=>'Conferir e decidir os pedidos aguardando aprovação',go:['gestao','aprov','ge','Abrir Aprovações'],ok:()=>pendentesAprov().length>0,m:_decididas,s:['Abra Gestão > Aprovações.','Aprove ou reprove com o motivo.'],next:null},
  /* ----- analista, diretor e contador ----- */
  apur:{r:'analista',dep:'Fiscal',t:()=>'Apurar os impostos do mês e conferir as guias',s:['Todas as notas do mês foram lançadas?','Rode a apuração em Fiscal.','Confira se a guia gerada bate com o título no Financeiro.'],next:'guia'},
  guia:{r:'analista',dep:'Fiscal',t:()=>'Enviar as guias ao cliente com o vencimento',s:['Registre o envio na pasta do cliente.','Destaque a data de vencimento.'],next:null},
@@ -43,7 +54,7 @@ const DIA_TPL={
  obr:{r:'contador',dep:'Fiscal',t:c=>c.obrPend?'Revisar '+c.obrPend+' obrigação(ões) ainda pendente(s)':'Revisar as obrigações acessórias do mês',s:['Confira cada arquivo gerado antes de transmitir.','Registre o recibo da entrega.'],next:null},
  cert:{r:'contador',dep:'Contábil',t:()=>'Revisar o balanço e a DRE do período',s:['Ativo = Passivo + PL?','O resultado faz sentido para o negócio?'],next:null}
 };
-const DIA_POOL={estagiario:['cadFor','cadProd','pedido','rascVenda','ofx','conc3','pendencia','solic','horas','quiz','treino'],analista:['apur','folha','venc','bal'],diretor:['aprov','prazos','inad','fech'],contador:['obr','cert']};
+const DIA_POOL={estagiario:['cadFor','cadProd','pedido','rascVenda','sApur','ofx','conc3','sBaixa','pendencia','sLanc','solic','sFolha','horas','quiz','treino'],analista:['aprovar','apur','folha','venc','bal'],diretor:['aprovarD','aprov','prazos','inad','fech'],contador:['aprovarC','obr','cert']};
 const _elegiveis=role=>(DIA_POOL[role]||[]).filter(k=>{const T=DIA_TPL[k];try{return !T.ok||T.ok()}catch(e){return false}});
 function diaCtx(){
  const ym=addMonths(curYm,-1);let obrPend=0;try{obrPend=obrigacoes(ym).filter(o=>o.status==='pendente').length}catch(e){}

@@ -140,3 +140,17 @@ A['duv-sug']=el=>{const i=document.getElementById('duv-q');if(!i)return;i.value=
 /* conclusão automática das tarefas do dia: confere ao mudar os dados e a cada poucos segundos */
 async function diaCheca(){const f=await diaVerificar();(f||[]).forEach(x=>toast('Tarefa concluída: '+x.t.t+(x.p?'. Próxima etapa: '+x.p.t:'')))}
 Store.on(()=>{diaCheca()});setInterval(diaCheca,4000);
+
+/* ---------- aprovações: o estagiário envia, quem tem alçada aprova ou reprova ---------- */
+const aprovQuando=ts=>new Date(ts).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const aprovDet=a=>{try{return JSON.stringify(a.args.map(_unmark),null,1)}catch(e){return ''}};
+function aprovView(){const rev=can('aprovar'),L=list('aprov').sort((x,y)=>y.ts-x.ts),pend=L.filter(a=>a.status==='pendente');
+ if(rev){const hist=L.filter(a=>a.status!=='pendente').slice(0,15);
+  return `<div class="card stack"><h2>Aprovações pendentes</h2><p class="muted">O estagiário prepara e envia; aqui você confere. <b>Aprovar</b> executa a ação no sistema. <b>Reprovar</b> devolve com o motivo para ele refazer.</p>
+  ${pend.length?pend.map(a=>`<div class="tcard"><div class="row between">${pill('aguardando','warn')}<span class="muted small">${esc(a.por.nome)} · ${aprovQuando(a.ts)}</span></div><b>${esc(a.desc)}</b>${a.erro?`<p class="res err small">Ao tentar executar: ${esc(a.erro)}</p>`:''}<details><summary class="small">Ver detalhes do pedido</summary><pre class="doc small">${esc(aprovDet(a))}</pre></details><div class="row">${btn('ap-ok','Aprovar',{k:'primary sm',d:{id:a.id}})}${btn('ap-no','Reprovar',{k:'sm',d:{id:a.id}})}</div></div>`).join(''):'<p class="empty">Nada aguardando aprovação.</p>'}</div>
+  <div class="card stack"><h2>Últimas decisões</h2>${hist.length?table([{h:'Quando',f:a=>aprovQuando(a.fim||a.ts)},{h:'Pedido',f:a=>esc(a.desc)},{h:'Enviado por',f:a=>esc(a.por.nome)},{h:'Decisão',f:a=>a.status==='aprovada'?pill('aprovada','ok')+' <span class="muted small">'+esc((a.rev||{}).nome||'')+'</span>':pill('reprovada','err')+'<div class="small">'+esc(a.motivo||'')+'</div>'}],hist):'<p class="empty">Ainda não há decisões.</p>'}</div>`}
+ const meus=L;return `<div class="card stack"><h2>Meus pedidos para aprovação</h2><p class="muted">Tudo o que você faz e que precisa de alçada vai para cá: o analista confere e aprova. Se for reprovado, leia o motivo, corrija e envie de novo pela tela normal.</p>
+  ${meus.length?meus.map(a=>`<div class="tcard"><div class="row between">${pill(a.status==='pendente'?'aguardando aprovação':a.status,a.status==='aprovada'?'ok':a.status==='reprovada'?'err':'warn')}<span class="muted small">${aprovQuando(a.ts)}</span></div><b>${esc(a.desc)}</b>${a.status==='reprovada'?`<p class="res err small"><b>Motivo da reprovação${a.rev?' ('+esc(a.rev.nome)+')':''}:</b> ${esc(a.motivo||'')}</p>`:''}${a.status!=='pendente'?`<div class="row">${btn('ap-x','Dispensar',{k:'sm ghost',d:{id:a.id}})}</div>`:''}</div>`).join(''):'<p class="empty">Você ainda não enviou nada para aprovação.</p>'}</div>`}
+A['ap-ok']=el=>act(()=>aprovarSolic(el.dataset.id),'Aprovado e executado no sistema.');
+A['ap-no']=el=>openModal('Reprovar pedido',`<p class="muted">Diga o que está errado e o que o estagiário deve corrigir.</p>${fld('Motivo','motivo','',{})}`,v=>reprovarSolic(el.dataset.id,v.motivo),{ok:'Reprovar',msg:'Reprovado. O estagiário verá o motivo.'});
+A['ap-x']=el=>act(()=>dispensarSolic(el.dataset.id),false);

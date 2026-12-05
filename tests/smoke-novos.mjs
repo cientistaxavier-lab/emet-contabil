@@ -66,6 +66,27 @@ await p.evaluate(() => window.__emet.go('escritorio', 'depto', 'es')); await p.w
 const tc = await p.$$eval('.tcard', (els) => els.map((e) => e.textContent));
 ok(tc.some((x) => /Apontar as horas trabalhadas hoje/.test(x) && /feita/.test(x)), 'tarefa de horas se concluiu sozinha após apontar');
 await p.selectOption('#roleSel', 'diretor'); await p.waitForTimeout(300);
+// fluxo de aprovação (estagiário envia, analista aprova)
+await p.selectOption('#roleSel', 'estagiario'); await p.waitForTimeout(300);
+await p.evaluate(() => window.__emet.go('contabil', 'diario', 'ct')); await p.waitForTimeout(300);
+ok(await p.isVisible('[data-a=lanc-new]'), 'estagiário vê o botão de lançamento manual (tem as telas do analista)');
+await p.click('[data-a=lanc-new]'); await p.waitForSelector('select[name="lc[]"]');
+await p.fill('#m-hist', 'Teste de aprovação pela tela');
+await p.selectOption('select[name="lc[]"] >> nth=0', '5.2.09'); await p.selectOption('select[name="ll[]"] >> nth=0', 'D'); await p.fill('input[name="lv[]"] >> nth=0', '123,45');
+await p.selectOption('select[name="lc[]"] >> nth=1', '2.1.01'); await p.selectOption('select[name="ll[]"] >> nth=1', 'C'); await p.fill('input[name="lv[]"] >> nth=1', '123,45');
+await p.click('[data-a=modal-ok]'); await p.waitForTimeout(600);
+ok(/Enviado para aprovação/.test(await p.textContent('body')), 'aviso: enviado para aprovação');
+ok(!/Teste de aprovação pela tela/.test(await p.textContent('.content, main, #main') || ''), 'lançamento ainda não aparece no diário');
+await p.evaluate(() => window.__emet.go('gestao', 'aprov', 'ge')); await p.waitForTimeout(300);
+ok(/Meus pedidos para aprovação/.test(await p.textContent('body')) && /aguardando aprovação/.test(await p.textContent('body')), 'estagiário vê o pedido aguardando');
+await p.selectOption('#roleSel', 'analista'); await p.waitForTimeout(400);
+await p.evaluate(() => window.__emet.go('gestao', 'aprov', 'ge')); await p.waitForTimeout(300);
+ok(/Aprovações pendentes/.test(await p.textContent('body')) && /Teste de aprovação pela tela/.test(await p.textContent('body')), 'analista vê o pedido na fila');
+await p.click('[data-a=ap-ok]'); await p.waitForTimeout(600);
+ok(/Aprovado e executado/.test(await p.textContent('body')), 'analista aprova e o sistema executa');
+await p.evaluate(() => window.__emet.go('contabil', 'diario', 'ct')); await p.waitForTimeout(300);
+ok(/Teste de aprovação pela tela/.test(await p.textContent('body')), 'lançamento aparece no diário após aprovar');
+await p.selectOption('#roleSel', 'diretor'); await p.waitForTimeout(300);
 // dúvidas
 await p.click('[data-a=duv-open]'); ok(/Perguntas frequentes/.test(await p.textContent('body')), 'central de dúvidas abre');
 await p.fill('#duv-q', 'como fecho o mes'); await p.waitForTimeout(150);

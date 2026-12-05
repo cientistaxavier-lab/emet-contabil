@@ -1,6 +1,6 @@
 global.localStorage={_d:{},getItem(k){return this._d[k]||null},setItem(k,v){this._d[k]=v},removeItem(k){delete this._d[k]},key(i){return Object.keys(this._d)[i]},get length(){return Object.keys(this._d).length}};
 const fs=require('fs'),path=require('path'),os=require('os');const E=path.join(__dirname,'..','src','engine');
-const src=['lib.js','core1.js','core2.js','core3.js','core4.js','core5.js','bank.js','core6.js','core7.js','core8.js','core9.js','docs.js','faq.js'].map(f=>fs.readFileSync(path.join(E,f),'utf8')).join('\n');
+const src=['lib.js','core1.js','core2.js','core3.js','core4.js','core5.js','bank.js','core6.js','core7.js','core8.js','core9.js','core10.js','docs.js','faq.js'].map(f=>fs.readFileSync(path.join(E,f),'utf8')).join('\n');
 const test=`
 (async()=>{
  let falhas=0,n=0;const ok=(c,m)=>{n++;if(!c){falhas++;console.log('FAIL '+m)}};
@@ -62,6 +62,19 @@ const test=`
   await Store.apply(list('tasks').filter(x=>/_t$/.test(x.id)).map(x=>['del','tasks',x.id]));
   const m=await maisUmaTarefa('estagiario');ok(!!m&&m.dia===today,'mais uma tarefa');
   let err=false;try{for(let i=0;i<14;i++)await maisUmaTarefa('estagiario')}catch(e){err=true}ok(err,'acaba o pool e avisa');}
+ // fluxo de aprovação
+ {Me.viewAs='estagiario';ok(can('apurar')&&can('baixa')&&can('lancManual')&&can('compraEntrada'),'estagiário passa a ter as telas do analista');ok(!can('fechar')&&!can('aprovar'),'estagiário não fecha mês nem aprova');
+  const e0=list('entries').length;let q=false;try{await lancManual({data:today,hist:'Teste de aprovação',linhas:[{c:'5.2.09',l:'D',v:100},{c:'1.1.01',l:'C',v:100,b:(list('bank')[0]||{}).id}]})}catch(e){q=e instanceof Queued}
+  ok(q,'ação do estagiário vira pedido de aprovação (Queued)');ok(list('entries').length===e0,'nada foi lançado antes da aprovação');ok(pendentesAprov().length===1,'pedido aguardando');
+  let dup=false;try{await lancManual({data:today,hist:'Teste de aprovação',linhas:[{c:'5.2.09',l:'D',v:100},{c:'1.1.01',l:'C',v:100,b:(list('bank')[0]||{}).id}]})}catch(e){dup=e instanceof Err&&/aguardando/.test(e.message)}ok(dup,'pedido duplicado é barrado');
+  let sem=false;try{await aprovarSolic(pendentesAprov()[0].id)}catch(e){sem=e instanceof Err}ok(sem,'estagiário não aprova o próprio pedido');
+  Me.viewAs='analista';const id1=pendentesAprov()[0].id;await aprovarSolic(id1);ok(list('entries').length===e0+1,'aprovação executa o lançamento');ok(G('aprov',id1).status==='aprovada','pedido marcado como aprovado');
+  Me.viewAs='estagiario';try{await apurar(addMonths(curYm,-2))}catch(e){}ok(pendentesAprov().some(a=>a.nome==='apurar'),'apuração do estagiário foi para aprovação');
+  Me.viewAs='analista';const id2=pendentesAprov()[0].id;let curto=false;try{await reprovarSolic(id2,'ruim')}catch(e){curto=e instanceof Err}ok(curto,'reprovar exige motivo');
+  await reprovarSolic(id2,'Falta conferir as notas do mês antes de apurar.');ok(G('aprov',id2).status==='reprovada'&&/notas/.test(G('aprov',id2).motivo),'reprovação guarda o motivo');
+  Me.viewAs='estagiario';await dispensarSolic(id2);ok(!G('aprov',id2),'estagiário dispensa o pedido reprovado');
+  Me.viewAs='analista';await apurar(addMonths(curYm,-1)).catch(()=>{});ok(!pendentesAprov().length,'analista age direto, sem fila');
+  Me.viewAs='diretor';}
  // central de dúvidas
  {ok(FAQ.length>=25&&FAQ.every(f=>f.q&&f.a&&f.t),'FAQ completa');const casos=[['como fecho o mes','fecho'],['nota de compra','compra'],['conciliacao do banco','concilia'],['meus dados sumiram','dados'],['exame crc','exame'],['o que e cfop','']];
   for(const [q,esp] of casos){const r=faqBuscar(q);ok(r.faq.length+r.gloss.length>0,'busca acha algo para: '+q);if(esp&&r.faq.length)ok(r.faq[0].q.toLowerCase().includes(esp),'1º resultado de "'+q+'" é pertinente ('+r.faq[0].q+')')}
