@@ -33,7 +33,10 @@ function diaTask(key,role,extra){const T=DIA_TPL[key],id='dia_'+today+'_'+(T.r)+
 async function rotinaDoDia(){
  need('tarefas');if(!CFG())return 0;const ops=[];const dn=Math.floor(Date.parse(today)/86400000);
  Object.entries(DIA_POOL).forEach(([role,pool])=>{const n=Math.min(3,pool.length);for(let i=0;i<n;i++){const key=pool[(dn+i)%pool.length],t=diaTask(key,role);if(!G('tasks',t.id))ops.push(['put','tasks',t.id,t])}});
- if(!ops.length)return 0;await Store.apply(ops);return ops.length}
+ /* virada do dia: o que não foi concluído some; o que foi concluído fica 30 dias de histórico */
+ const lim=addDays(today,-30);let limpas=0;
+ list('tasks').forEach(t=>{if(!/^dia:/.test(t.k||'')||!t.dia||t.dia>=today)return;if(t.status!=='done'||t.dia<lim){ops.push(['del','tasks',t.id]);limpas++}});
+ if(!ops.length)return 0;await Store.apply(ops);return ops.length-limpas}
 /* mais uma tarefa do perfil, fora da rotina inicial */
 async function maisUmaTarefa(role){
  need('tarefas');const pool=DIA_POOL[role]||[];const ja=new Set(list('tasks').filter(t=>t.dia===today&&t.resp===role).map(t=>t.k));

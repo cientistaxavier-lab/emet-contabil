@@ -105,7 +105,7 @@ A['dip-png']=async()=>{const D=diplomaStatus();if(!D.ok)return toast('Certificad
 /* ---------- rotina do dia ---------- */
 function rotinaCard(){const role=Me.role;if(!DIA_POOL[role])return '';const L=list('tasks').filter(t=>t.dia===today&&t.resp===role).sort((a,b)=>(a.status==='done')-(b.status==='done')||a.ts-b.ts),
  feitas=L.filter(t=>t.status==='done').length,seq=sequenciaDias(),tudo=L.length&&feitas===L.length;
- return `<div class="card stack"><div class="row between"><div><h2>Minha rotina de hoje</h2><p class="muted">${esc(ROLES[role])} · ${fmtData(today)}. Ao concluir uma tarefa, a próxima etapa do fluxo aparece aqui. Amanhã a rotina muda.</p></div><div class="row">${pill(seq+' dia'+(seq===1?'':'s')+' seguidos',seq>0?'ok':'warn')}</div></div>
+ return `<div class="card stack"><div class="row between"><div><h2>Minha rotina de hoje</h2><p class="muted">${esc(ROLES[role])} · ${fmtData(today)}. Ao concluir uma tarefa, a próxima etapa do fluxo aparece aqui. À meia-noite o dia acaba: o que ficou pendente é apagado e entra uma rotina nova.</p></div><div class="row">${pill(seq+' dia'+(seq===1?'':'s')+' seguidos',seq>0?'ok':'warn')}</div></div>
  ${L.length?`<div class="bar"><i style="width:${feitas/L.length*100}%"></i></div><p class="muted small">${feitas} de ${L.length} concluídas</p>
  <div class="stack">${L.map(t=>`<div class="tcard ${t.status==='done'?'':''}"><div class="row between">${pill(t.dep,'acc')}${t.status==='done'?pill('feita','ok'):''}</div><b>${esc(t.t)}</b>${t.status==='done'?'':`<ol class="small">${(t.s||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`}<div class="row">${t.status==='done'?btn('dia-ok','Reabrir',{k:'sm ghost',d:{id:t.id,s:'todo'}}):btn('dia-ok','Concluir',{k:'sm primary',d:{id:t.id,s:'done'}})}</div></div>`).join('')}</div>`:'<p class="empty">Nenhuma tarefa gerada hoje ainda.</p>'}
  <div class="row">${btn('dia-go',L.length?'Atualizar minha rotina':'Começar meu dia',{k:'primary sm'})}${btn('dia-mais','Quero mais uma tarefa',{k:'sm'})}</div>${tudo?'<p class="res ok">Rotina concluída. Peça mais uma tarefa ou volte amanhã para uma rotina nova.</p>':''}</div>`}
@@ -113,3 +113,7 @@ A['dia-go']=()=>act(async()=>{const n=await rotinaDoDia();return{msg:n?n+' taref
 A['dia-mais']=()=>act(async()=>{const t=await maisUmaTarefa(Me.role);return{msg:'Nova tarefa: '+t.t}});
 A['dia-ok']=async el=>{try{const p=await moverTarefa(el.dataset.id,el.dataset.s);if(p)toast('Próxima etapa criada: '+p.t)}catch(e){toast(e.message,'err')}};
 async function diaAuto(){const k=Store.co+'|'+today;if(UI._diaK===k||!Me.write||!DIA_POOL[Me.role]||!CFG())return;UI._diaK=k;try{const n=await rotinaDoDia();if(n)toast('Sua rotina de hoje está pronta em Departamentos.')}catch(e){}}
+
+/* virada do dia com o sistema aberto: ao passar da meia-noite, recarrega para gerar a rotina nova */
+(function(){const hoje=()=>new Date().toLocaleDateString('sv-SE');let avisou=false;
+ setInterval(()=>{if(hoje()===today)return;if(UI.modal){if(!avisou){avisou=true;toast('O dia virou. Termine o que está aberto: a rotina nova entra ao recarregar.','err')}return}location.reload()},30000)})();

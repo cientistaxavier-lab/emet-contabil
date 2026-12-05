@@ -41,6 +41,8 @@ const test=`
   const lanc=list('tasks').find(t=>t.k==='dia:lanc'||t.k==='dia:rasc'||t.k==='dia:conc');const k0=list('tasks').length;
   const alvo=list('tasks').find(t=>t.dia===today&&/^dia:(lanc|rasc|conc)$/.test(t.k));
   if(alvo){const px=await moverTarefa(alvo.id,'done');ok(!!px&&G('tasks',px.id),'concluir cria a próxima etapa ('+(px&&px.k)+')');ok(sequenciaDias()===1,'sequência = 1 dia');await moverTarefa(alvo.id,'todo');ok(sequenciaDias()===0,'reabrir tira o dia da sequência');}
+  {const velho={id:'dia_velha',cid:Store.co,ym:curYm,dep:'Fiscal',t:'x',k:'dia:docs',prazo:'2020-01-01',resp:'estagiario',status:'todo',s:[],dia:addDays(today,-1),ts:1};await Store.apply([['put','tasks',velho.id,velho]]);ok(!!G('tasks','dia_velha'),'tarefa velha criada');await rotinaDoDia();ok(!G('tasks','dia_velha'),'pendente de ontem é apagada na virada');
+   const feita=Object.assign({},velho,{id:'dia_feita',status:'done'});await Store.apply([['put','tasks',feita.id,feita]]);await rotinaDoDia();ok(!!G('tasks','dia_feita'),'concluída de ontem fica no histórico');}
   const m=await maisUmaTarefa('estagiario');ok(!!m&&m.dia===today,'mais uma tarefa');
   let err=false;try{for(let i=0;i<6;i++)await maisUmaTarefa('estagiario')}catch(e){err=true}ok(err,'acaba o pool e avisa');}
  console.log(falhas?'FALHAS: '+falhas:'  ok '+n+' verificações');
