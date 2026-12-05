@@ -1,6 +1,6 @@
 global.localStorage={_d:{},getItem(k){return this._d[k]||null},setItem(k,v){this._d[k]=v},removeItem(k){delete this._d[k]},key(i){return Object.keys(this._d)[i]},get length(){return Object.keys(this._d).length}};
 const fs=require('fs'),path=require('path'),os=require('os');const E=path.join(__dirname,'..','src','engine');
-const src=['lib.js','core1.js','core2.js','core3.js','core4.js','core5.js','bank.js','core6.js','core7.js','core8.js','core9.js','docs.js'].map(f=>fs.readFileSync(path.join(E,f),'utf8')).join('\n');
+const src=['lib.js','core1.js','core2.js','core3.js','core4.js','core5.js','bank.js','core6.js','core7.js','core8.js','core9.js','docs.js','faq.js'].map(f=>fs.readFileSync(path.join(E,f),'utf8')).join('\n');
 const test=`
 (async()=>{
  let falhas=0,n=0;const ok=(c,m)=>{n++;if(!c){falhas++;console.log('FAIL '+m)}};
@@ -45,6 +45,11 @@ const test=`
    const feita=Object.assign({},velho,{id:'dia_feita',status:'done'});await Store.apply([['put','tasks',feita.id,feita]]);await rotinaDoDia();ok(!!G('tasks','dia_feita'),'concluída de ontem fica no histórico');}
   const m=await maisUmaTarefa('estagiario');ok(!!m&&m.dia===today,'mais uma tarefa');
   let err=false;try{for(let i=0;i<6;i++)await maisUmaTarefa('estagiario')}catch(e){err=true}ok(err,'acaba o pool e avisa');}
+ // central de dúvidas
+ {ok(FAQ.length>=25&&FAQ.every(f=>f.q&&f.a&&f.t),'FAQ completa');const casos=[['como fecho o mes','fecho'],['nota de compra','compra'],['conciliacao do banco','concilia'],['meus dados sumiram','dados'],['exame crc','exame'],['o que e cfop','']];
+  for(const [q,esp] of casos){const r=faqBuscar(q);ok(r.faq.length+r.gloss.length>0,'busca acha algo para: '+q);if(esp&&r.faq.length)ok(r.faq[0].q.toLowerCase().includes(esp),'1º resultado de "'+q+'" é pertinente ('+r.faq[0].q+')')}
+  ok(faqBuscar('').faq.length===0,'busca vazia não retorna nada');ok(faqBuscar('zzzxxyy qqq').faq.length===0,'busca sem sentido não inventa');
+  const l=whatsLink('como fecho o mês?','Fiscal');ok(l.startsWith('https://wa.me/5585999243146?text=')&&l.includes(encodeURIComponent('como fecho o mês?')),'link do WhatsApp correto');}
  console.log(falhas?'FALHAS: '+falhas:'  ok '+n+' verificações');
 })().catch(e=>{console.log('ERRO FATAL',e.stack||e);process.exitCode=1});
 `;

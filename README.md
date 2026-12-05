@@ -40,6 +40,9 @@ O Emet é um sistema web de estudos para estudantes de Ciências Contábeis e pa
 | **Progresso** | Meta semanal, desempenho por matéria, sequência de dias e certificado de estudos. |
 | **Ajuda e tour** | Em cada tela, o que ela faz, a base legal e o erro mais comum. |
 
+### Dúvidas e suporte
+O botão **Dúvidas**, no topo de qualquer tela, abre uma central de ajuda com busca: a pessoa digita o que quer saber e recebe respostas sobre o uso do sistema, termos do glossário e a explicação da tela. Se não resolver, há um botão para chamar o desenvolvedor no WhatsApp, a qualquer hora, com a dúvida e a tela já escritas na mensagem. A resposta chega assim que ele puder.
+
 ### Pensado para todos
 Tamanho de texto ajustável, alto contraste, navegação por teclado e uso no celular. Os dados ficam no seu navegador, com opção de backup em arquivo.
 

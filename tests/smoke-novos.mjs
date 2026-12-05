@@ -55,6 +55,13 @@ ok(antes >= 1, 'há tarefas para concluir (' + antes + ')');
 await p.click('[data-a=dia-ok][data-s=done]'); await p.waitForTimeout(400);
 ok(/1 dia seguido/.test(await p.textContent('body')), 'sequência passa a 1 dia');
 await p.click('[data-a=dia-mais]'); await p.waitForTimeout(300);
+// dúvidas
+await p.click('[data-a=duv-open]'); ok(/Perguntas frequentes/.test(await p.textContent('body')), 'central de dúvidas abre');
+await p.fill('#duv-q', 'como fecho o mes'); await p.waitForTimeout(150);
+ok(/Fechamento/.test(await p.textContent('#duv-res')), 'busca responde "fechar o mês"');
+const href = await p.getAttribute('#duv-wa', 'href'); ok(/wa\.me\/5585999243146\?text=/.test(href) && decodeURIComponent(href).includes('como fecho o mes'), 'WhatsApp leva a dúvida digitada');
+await p.fill('#duv-q', 'zzzxxyy'); await p.waitForTimeout(150); ok(/Não achei/.test(await p.textContent('#duv-res')), 'sem resposta pronta avisa');
+await p.keyboard.press('Escape');
 // backup
 await p.evaluate(() => window.__emet.go('gestao', 'dados', 'ge')); await p.waitForTimeout(300);
 ok(/backup/i.test(await p.textContent('body')), 'backup aparece em Dados');

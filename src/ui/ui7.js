@@ -117,3 +117,19 @@ async function diaAuto(){const k=Store.co+'|'+today;if(UI._diaK===k||!Me.write||
 /* virada do dia com o sistema aberto: ao passar da meia-noite, recarrega para gerar a rotina nova */
 (function(){const hoje=()=>new Date().toLocaleDateString('sv-SE');let avisou=false;
  setInterval(()=>{if(hoje()===today)return;if(UI.modal){if(!avisou){avisou=true;toast('O dia virou. Termine o que está aberto: a rotina nova entra ao recarregar.','err')}return}location.reload()},30000)})();
+
+/* ---------- central de dúvidas ---------- */
+const duvSug=['Por onde eu começo?','Como lanço uma nota de compra?','Como faço a conciliação bancária?','Como treino para o Exame de Suficiência do CRC?','Meus dados sumiram. O que houve?'];
+function duvTela(){return (MODS.find(m=>m.id===UI.mod)||{n:''}).n}
+function duvRes(txt){const r=faqBuscar(txt);
+ if(!String(txt||'').trim())return `<p class="muted small">Perguntas frequentes:</p><div class="row wrap">${duvSug.map(q=>`<button type="button" class="btn sm" data-a="duv-sug" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`;
+ if(!r.faq.length&&!r.gloss.length&&!r.ajuda.length)return '<p class="res warn">Não achei uma resposta pronta para isso. Tente outras palavras ou fale com o desenvolvedor pelo botão abaixo.</p>';
+ return `${r.faq.map((f,i)=>`<details class="duv"${i===0?' open':''}><summary><b>${esc(f.q)}</b></summary><p>${esc(f.a)}</p></details>`).join('')}
+ ${r.gloss.length?`<h3>No glossário</h3>${r.gloss.map(g=>`<div class="glr"><div class="row between"><b>${esc(g[0])}</b>${pill(g[2],'acc')}</div><p>${esc(g[1])}</p></div>`).join('')}`:''}
+ ${r.ajuda.length?`<h3>Nas telas do sistema</h3>${r.ajuda.map(x=>`<div class="glr"><b>${esc((MODS.find(m=>m.id===x.k)||{n:x.k}).n)}</b><p>${esc(x.h.o)}</p></div>`).join('')}`:''}`}
+A['duv-open']=()=>{openModal('Dúvidas',`<div class="stack"><div class="f"><label for="duv-q">O que você quer saber?</label><input id="duv-q" autocomplete="off" placeholder="Ex.: como fechar o mês, o que é CFOP, dados sumiram" maxlength="200"></div>
+ <div id="duv-res" aria-live="polite">${duvRes('')}</div>
+ <div class="card stack"><b>Não resolveu?</b><p class="muted small">Fale direto com ${esc(CONTATO.nome)}, o desenvolvedor do Emet (estudante de Sistemas de Informação e Ciências Contábeis). Pode mandar a mensagem a qualquer hora: ele responde assim que puder. Só dúvidas sobre o sistema, por favor.</p>
+ <a id="duv-wa" class="btn primary" href="${whatsLink('',duvTela())}" target="_blank" rel="noopener">Chamar no WhatsApp · ${esc(CONTATO.exib)}</a></div></div>`,null,{onSubmit:false,noFocus:true})};
+document.addEventListener('input',ev=>{if(ev.target.id!=='duv-q')return;const v=ev.target.value,R=document.getElementById('duv-res'),W=document.getElementById('duv-wa');if(R)R.innerHTML=duvRes(v);if(W)W.href=whatsLink(v,duvTela())});
+A['duv-sug']=el=>{const i=document.getElementById('duv-q');if(!i)return;i.value=el.dataset.q;i.dispatchEvent(new Event('input',{bubbles:true}))};
