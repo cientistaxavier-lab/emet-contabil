@@ -189,3 +189,6 @@ html.hc{--fg:#000;--mu:#1B2A44;--ln:#5A6A85;--bg:#fff;--sf2:#E1E6EE}html.hc .car
 
 .hbtn.txt{width:auto;padding:0 12px;white-space:nowrap}.duv{border:1px solid var(--ln);border-radius:12px;padding:10px 12px;background:var(--sf);margin-bottom:8px}.duv summary{cursor:pointer}.duv p{margin-top:6px;font-size:14px}.row.wrap{flex-wrap:wrap}a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 @media (max-width:860px){.topl{flex-wrap:wrap;width:100%}.qsbtn{flex:1 1 100%;order:-1}.ymsel{flex:1 1 100%;min-width:0}.ymsel select{flex:1;min-width:0;max-width:none}.topl .hbtn{flex:0 0 auto}}
+
+.hbtn .badge{display:inline-block;margin-left:6px;min-width:18px;padding:0 5px;border-radius:9px;background:#B3261E;color:#fff;font-size:11px;line-height:18px;font-weight:700}
+.tcard.unread{border-left:4px solid #C99A2E}

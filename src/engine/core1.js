@@ -87,7 +87,7 @@ const aud=(acao,ref,det)=>{const id=nid('a');return['put','audit',id,{id,ts:Date
 
 /* ---------- banco de dados: compartilhado (db) ou local ---------- */
 const GCOLLS=['team','clients','obr','reqs','hon','horas','tasks','legal'];
-const COLLS=['cfg','partners','products','nfs','purchases','titles','entries','bank','bankmoves','extract','concils','apur','payroll','emps','assets','depr','closes','pend','audit','afast','dpev','rules','aprov'];
+const COLLS=['cfg','partners','products','nfs','purchases','titles','entries','bank','bankmoves','extract','concils','apur','payroll','emps','assets','depr','closes','pend','audit','afast','dpev','rules','aprov','msgs'];
 const LKEY='emet.v1.data',GKEY='emet.v1.global',CKEY='emet.co';
 const coKey=co=>co==='c0'?LKEY:'emet.co.'+co;
 /* Fora do Claude (GitHub Pages, Codespaces) o download usa o próprio navegador. Os demais recursos (sample, assets, db) dependem do Claude e ficam indisponíveis. */

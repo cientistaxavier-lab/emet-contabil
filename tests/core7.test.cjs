@@ -79,6 +79,28 @@ const test=`
   await reprovarSolic(id2,'Falta conferir as notas do mês antes de apurar.');ok(G('aprov',id2).status==='reprovada'&&/notas/.test(G('aprov',id2).motivo),'reprovação guarda o motivo');
   Me.viewAs='estagiario';await dispensarSolic(id2);ok(!G('aprov',id2),'estagiário dispensa o pedido reprovado');
   Me.viewAs='analista';await apurar(addMonths(curYm,-1)).catch(()=>{});ok(!pendentesAprov().length,'analista age direto, sem fila');
+  // correção, voltar atrás e mensagens
+  {const mb=list('bank')[0].id;Me.viewAs='estagiario';const arg={data:today,hist:'Despesa errada',linhas:[{c:'5.2.09',l:'D',v:100},{c:'1.1.01',l:'C',v:100,b:mb}]};
+   try{await lancManual(arg)}catch(e){}ok(msgsNaoLidas('analista')>=1,'revisor recebe mensagem do pedido');
+   const idc=pendentesAprov().find(a=>a.nome==='lancManual').id;const A0=G('aprov',idc);const cs=aprovCampos(A0);ok(cs.some(c=>c.num&&c.val===100),'campos editáveis incluem valores');
+   Me.viewAs='analista';const e1=list('entries').length;const vals=cs.map(c=>c.num?250:undefined);await corrigirEAprovar(idc,vals,'Valor era 250.');
+   const B=G('aprov',idc);ok(B.status==='aprovada'&&B.corrigido.mud.length>=1&&B.res,'corrigir e aprovar executa com o valor novo e guarda o lançamento');
+   ok(list('entries').length===e1+1&&!!G('entries',B.res),'lançamento criado');
+   ok(msgsNaoLidas('estagiario')>=1&&msgsPerfil('estagiario')[0].tipo==='correcao','estagiário é avisado da correção');
+   ok(podeDesfazer(B),'aprovação pode ser desfeita');await desfazerAprov(idc,'Despesa não era da empresa').then(()=>{},e=>{ok(false,'desfazer falhou: '+e.message)});
+   ok(G('aprov',idc).status==='desfeita'&&list('entries').length===e1+2,'voltar atrás estorna (novo lançamento de estorno) e marca desfeita');
+   ok(msgsPerfil('estagiario').some(m=>m.tipo==='desfeita'),'estagiário é avisado do desfazer');
+   Me.viewAs='estagiario';await reenviarAprov(idc,[],'Corrigi.').catch(e=>ok(false,'reenviar: '+e.message));ok(!G('aprov',idc)&&pendentesAprov().some(a=>a.reenvio),'estagiário reenvia o pedido corrigido');
+   Me.viewAs='analista';const idr=pendentesAprov()[0].id;await reprovarSolic(idr,'Sem comprovante do gasto.');Me.viewAs='estagiario';await reenviarAprov(idr,[],'Anexei.');ok(pendentesAprov().length===1,'reprovado também pode ser corrigido e reenviado');
+   Me.viewAs='analista';await reprovarSolic(pendentesAprov()[0].id,'Cancelar este teste.');
+   await enviarMsg({para:'estagiario',texto:'Passa na minha mesa.'});await enviarMsg({para:'todos',texto:'Reunião às 10h.'});Me.viewAs='estagiario';ok(msgsNaoLidas('estagiario')>=2,'mensagem manual chega ao perfil');const mid=msgsPerfil('estagiario')[0].id;await lerMsg(mid,'estagiario');await lerTodas('estagiario');ok(msgsNaoLidas('estagiario')===0&&msgsNaoLidas('analista')>=1,'ler só afeta o próprio perfil');
+   Me.viewAs='analista';let curta=false;try{await enviarMsg({para:'diretor',texto:''})}catch(e){curta=e instanceof Err}ok(curta,'mensagem vazia é barrada');
+   // nota cancelada: reemitir
+   let cn=null;for(const n of list('nfs').filter(n=>n.status==='autorizada')){try{await cancelarNF(n.id,'Erro de digitação no destinatário.');cn=n;break}catch(e){}}
+   if(cn){const r=await reemitirNF(cn.id);ok(r.status==='rascunho'&&r.reemitidaDe===cn.id&&!r.chave&&G('nfs',cn.id).status==='cancelada','reemitir cria rascunho novo e mantém a cancelada')}
+   // entrega: desfazer
+   await entregarObrig(curYm,'DAS','x'.repeat(6)).then(async()=>{await desfazerEntrega(curYm,'DAS');ok(true,'desfazer entrega')},()=>{});
+   }
   Me.viewAs='diretor';}
  // central de dúvidas
  {ok(FAQ.length>=25&&FAQ.every(f=>f.q&&f.a&&f.t),'FAQ completa');const casos=[['como fecho o mes','fecho'],['nota de compra','compra'],['conciliacao do banco','concilia'],['meus dados sumiram','dados'],['exame crc','exame'],['o que e cfop','']];

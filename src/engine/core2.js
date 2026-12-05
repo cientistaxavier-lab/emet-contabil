@@ -143,7 +143,7 @@ async function transmitirNF(id){
   need('nfRascunho');
   if(erros.length){await Store.apply([['put','nfs',id,nf]]);return{ok:false,R,msg:'A conferência achou '+erros.length+' erro(s). Corrija antes de enviar para revisão.'}}
   nf.status='aguardando';nf.motivoFila='revisão';nf.enviadoPor={uid:Me.uid,nome:Me.nome};
-  await Store.apply([['put','nfs',id,nf],aud('Enviou nota para revisão',id,nf.d.nome)]);Prog.mark('nf_revisao');
+  await Store.apply([['put','nfs',id,nf],novaMsg({para:['analista','diretor','contador'],tipo:'aprovacao',titulo:'Nota para revisar',texto:Me.nome+' enviou a nota '+nf.h.numero+' ('+(nf.d&&nf.d.nome||'')+') para revisão.',link:['vendas','fila','vn']}),aud('Enviou nota para revisão',id,nf.d.nome)]);Prog.mark('nf_revisao');
   return{ok:true,fila:true,R,msg:'Enviada para revisão do analista. Estagiário prepara, quem tem alçada transmite.'};
  }
  if(erros.length){nf.status='rejeitada';nf.rej=(nf.rej||0)+1;await Store.apply([['put','nfs',id,nf],aud('Nota REJEITADA na transmissão (simulação)',id,erros.length+' erro(s)')]);Prog.mark('nf_rejeitada');return{ok:false,R,msg:'NOTA REJEITADA (simulação): '+erros.length+' erro(s). Nada foi emitido. Corrija e transmita de novo.'}}
@@ -162,7 +162,7 @@ async function recusarNF(id,motivo){
  if(String(motivo||'').trim().length<5)E('Diga ao autor o que corrigir (mínimo 5 caracteres).');
  const nf=clone(G('nfs',id));if(!nf||nf.status!=='aguardando')E('A nota não está na fila.');
  nf.status='rascunho';nf.devolvida=String(motivo).trim();
- await Store.apply([['put','nfs',id,nf],aud('Devolveu nota ao autor',id,motivo)]);
+ await Store.apply([['put','nfs',id,nf],novaMsg({para:'estagiario',tipo:'reprovada',titulo:'Nota devolvida para correção',texto:Me.nome+' devolveu a nota '+nf.h.numero+': '+String(motivo).trim(),link:['vendas','notas','vn'],ref:id}),aud('Devolveu nota ao autor',id,motivo)]);
 }
 async function cancelarNF(id,motivo){
  need('nfCancelar');const nf=clone(G('nfs',id));if(!nf||nf.status!=='autorizada')E('Só nota autorizada pode ser cancelada.');

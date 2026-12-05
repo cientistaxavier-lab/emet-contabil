@@ -86,6 +86,25 @@ await p.click('[data-a=ap-ok]'); await p.waitForTimeout(600);
 ok(/Aprovado e executado/.test(await p.textContent('body')), 'analista aprova e o sistema executa');
 await p.evaluate(() => window.__emet.go('contabil', 'diario', 'ct')); await p.waitForTimeout(300);
 ok(/Teste de aprovação pela tela/.test(await p.textContent('body')), 'lançamento aparece no diário após aprovar');
+// voltar atrás + mensagens + corrigir e reenviar
+await p.selectOption('#roleSel', 'analista'); await p.waitForTimeout(300);
+await p.evaluate(() => window.__emet.go('gestao', 'aprov', 'ge')); await p.waitForTimeout(300);
+ok(/Voltar atrás/.test(await p.textContent('body')), 'analista vê "voltar atrás" na decisão aprovada');
+await p.click('[data-a=ap-undo]'); await p.fill('#m-motivo', 'Despesa lançada na empresa errada'); await p.click('[data-a=modal-ok]'); await p.waitForTimeout(600);
+ok(/Desfeito\. O estagiário foi avisado/.test(await p.textContent('body')), 'voltar atrás desfaz e avisa');
+await p.selectOption('#roleSel', 'estagiario'); await p.waitForTimeout(400);
+ok(/Mensagens\s*\d/.test(await p.textContent('#top')), 'estagiário vê selo de mensagem não lida no topo');
+await p.click('[data-a=msg-open]'); await p.waitForTimeout(300);
+ok(/voltou atrás/.test(await p.textContent('#modal')) , 'mensagem explica o que o analista fez');
+await p.click('[data-a=msg-ir]'); await p.waitForTimeout(400);
+ok(/Corrigir e reenviar/.test(await p.textContent('body')), 'estagiário chega ao pedido com "Corrigir e reenviar"');
+await p.click('[data-a=ap-re]'); await p.fill('#m-obs', 'Ajustei'); await p.click('[data-a=modal-ok]'); await p.waitForTimeout(500);
+ok(/Reenviado para aprovação/.test(await p.textContent('body')), 'estagiário reenvia corrigido');
+await p.selectOption('#roleSel', 'analista'); await p.waitForTimeout(300);
+await p.evaluate(() => window.__emet.go('gestao', 'aprov', 'ge')); await p.waitForTimeout(300);
+await p.click('[data-a=ap-fix]'); await p.fill('#m-obs', 'Conferi e ajustei o histórico'); await p.fill('#m-f1', 'Histórico corrigido pelo analista');
+await p.click('[data-a=modal-ok]'); await p.waitForTimeout(600);
+ok(/Corrigido e aprovado/.test(await p.textContent('body')), 'analista corrige e aprova pela tela');
 await p.selectOption('#roleSel', 'diretor'); await p.waitForTimeout(300);
 // gerar novas atividades em cada perfil
 for (const role of ['estagiario', 'analista', 'diretor', 'contador']) {
