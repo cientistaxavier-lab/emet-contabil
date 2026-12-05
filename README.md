@@ -1,74 +1,53 @@
 # Emet · Desenvolvimento Contábil
 
-Sistema web de **estudos** que reproduz a rotina de um escritório de contabilidade: cadastros, compras, vendas e notas fiscais (com validação), financeiro e conciliação bancária, escrituração (diário, razão, balancete, DRE e balanço), apuração de impostos, obrigações e SPED simulado, folha e departamento pessoal, carteira de clientes, portal do cliente, honorários e uma Academia (trilhas, quiz, casos práticos e preparação para o Exame de Suficiência).
+**Treine a rotina de um escritório de contabilidade antes de entrar no mercado e prepare-se para o Exame de Suficiência do CRC.**
 
-> **Material didático.** As regras fiscais, trabalhistas e tributárias estão simplificadas e os arquivos SPED, DCTFWeb e PGDAS-D são **simulações**. Não substitui a legislação nem um contador. Não use dados reais de clientes: o login é só visual e tudo fica no navegador de quem usa.
+O Emet é um sistema web de estudos para estudantes de Ciências Contábeis e para quem já atua na área. Em vez de só ler a teoria, você faz o trabalho: lança notas, concilia o banco, apura impostos, fecha a folha, entrega obrigações e corrige erros, em um ambiente seguro, onde errar faz parte do aprendizado.
 
-## Como rodar
+**Acesse:** https://cientistaxavier-lab.github.io/emet-contabil/
 
-### No GitHub Codespaces (recomendado)
-1. Suba este projeto para um repositório seu no GitHub.
-2. **Code → Codespaces → Create codespace on main**.
-3. O ambiente instala as dependências e abre o sistema na porta 5173.
+> **Material didático.** As regras fiscais, trabalhistas e tributárias estão simplificadas, e os arquivos de obrigações (SPED, DCTFWeb, PGDAS-D, ECD, ECF, Reinf) são **simulações**. Não substitui a legislação nem um contador. Não use dados reais de clientes: o login é só visual e tudo fica no navegador de quem usa. O projeto não tem vínculo com o CFC nem com o exame oficial.
 
-### Na sua máquina
-```bash
-npm install
-npm run dev        # desenvolvimento, http://localhost:5173
-npm test           # testes do motor contábil (rápidos, sem navegador)
-npm run build      # gera dist/
-npm run test:e2e   # teste de ponta a ponta no navegador (npx playwright install chromium antes)
-```
+## Para quem é
+- **Estudantes** que querem ver na prática o que a sala de aula mostra na teoria.
+- **Estagiários e recém-formados** que vão começar no mercado e querem saber o que pode ou não fazer.
+- **Quem vai prestar o Exame de Suficiência do CRC** e quer treinar com provas cronometradas.
 
-### Publicar no GitHub Pages
-Em **Settings → Pages**, escolha **Source: GitHub Actions**. O workflow `.github/workflows/deploy.yml` roda os testes, faz o build e publica a cada push na `main`.
+## O que o sistema oferece
 
-## O que funciona fora do Claude
-O sistema roda 100% no navegador e guarda os dados no `localStorage` (cada pessoa vê só os seus). Estas partes dependem do ambiente do Claude e ficam **indisponíveis** em Codespaces e GitHub Pages, sem quebrar o resto:
-
-| Recurso | Fora do Claude |
+### Rotina de escritório
+| Área | Para que serve |
 |---|---|
-| Gerar novas questões (Academia e Exame CRC) e o professor | Indisponível |
-| Upload real de arquivos no portal do cliente | Indisponível (registro em texto) |
-| Banco compartilhado entre pessoas | Indisponível (dados locais) |
-| Download de arquivos (SPED simulado, modelos, pacote) | **Funciona** (download do navegador) |
+| **Cadastros, compras e vendas** | Emitir e conferir notas fiscais, com validação linha a linha e conferência de 3 vias na compra. |
+| **Financeiro** | Contas a pagar e receber, baixas e conciliação bancária com extrato OFX. |
+| **Contabilidade** | Lançamentos em partidas dobradas, diário, razão, balancete, DRE e balanço. |
+| **Fiscal e obrigações** | Apuração de impostos (Simples e Lucro Presumido), calendário de prazos e simulação de EFD ICMS/IPI, EFD-Contribuições, EFD-Reinf, ECD, ECF, DCTFWeb e PGDAS-D, com conferência antes de "transmitir". |
+| **Folha e departamento pessoal** | Folha de pagamento, férias, 13º, rescisão, encargos e eventos do eSocial. |
+| **Carteira de clientes** | Vários clientes, honorários, solicitações de documentos, legalização e portal do cliente. |
+| **Rotina do dia** | Tarefas diárias por perfil (estagiário, analista, diretor, contador), que se encadeiam e se renovam à meia-noite. |
+| **Perfis** | Cada função vê e faz coisas diferentes, como na rotina real. |
 
-Quer reativar a geração de questões? Veja a seção "Próximos passos" em `docs/MIGRACAO.md`.
+### Academia: estudo e preparação para o CRC
+| Recurso | Para que serve |
+|---|---|
+| **Exame CRC e banco de questões** | Provas por matéria ou simulado misto, no estilo do exame, com modo prova (cronômetro, sem consulta, correção no final). Funciona sem internet. |
+| **Quiz, Speed e Casos práticos** | Treino rápido de conceitos e de lançamentos contábeis. |
+| **Caça ao erro** | O sistema planta um problema real no cliente (nota errada, CNPJ inválido, lançamento duplicado) e você precisa achar e corrigir. |
+| **Laboratório de NF** | Praticar a validação de notas fiscais, inclusive com XML. |
+| **Calculadoras** | IRPF mensal e carnê-leão, MEI e Lucro Real com LALUR simplificado. |
+| **Tabelas por vigência** | Cada parâmetro mostra vigência, fonte e data da última revisão. |
+| **Glossário** | Termos contábeis e fiscais com busca, também na busca rápida (Ctrl K). |
+| **Progresso** | Meta semanal, desempenho por matéria, sequência de dias e certificado de estudos. |
+| **Ajuda e tour** | Em cada tela, o que ela faz, a base legal e o erro mais comum. |
 
-## Novidades desta versão
+### Pensado para todos
+Tamanho de texto ajustável, alto contraste, navegação por teclado e uso no celular. Os dados ficam no seu navegador, com opção de backup em arquivo.
 
-- **Banco de questões offline** (104 questões, 8 por matéria do Exame CRC) e **modo prova** com cronômetro, sem consulta e correção só no final. Não são questões oficiais do CFC e precisam de revisão antes de qualquer uso comercial.
-- **Backup**: exportar e importar todos os dados do navegador em um arquivo JSON (Gestão, Dados).
-- **Tour guiado** no primeiro acesso, **ajuda por tela** (botão "?": o que faz, base legal, erro mais comum) e **glossário** pesquisável (também na busca Ctrl K).
-- **Obrigações extras simuladas**: EFD-Contribuições, EFD-Reinf, ECD, ECF e DIRF (histórica, extinta a partir de 2025), com conferência antes de "transmitir".
-- **Calculadoras**: IRPF mensal e carnê-leão (tabela 2026 com a redução da Lei 15.270/2025), MEI (DAS e limite) e Lucro Real com LALUR simplificado.
-- **Tabelas por vigência**: cada parâmetro mostra vigência, fonte e data da última revisão.
-- **Progresso**: meta semanal, histórico dos últimos 7 dias, desempenho por matéria e certificado de estudos em PNG.
-- **Acessibilidade**: tamanho do texto, alto contraste, link para pular ao conteúdo, respeito a "reduzir movimento".
-- **Rotina do dia** por perfil (estagiário, analista, diretor, contador): gerada sozinha a cada novo dia, com tarefas encadeadas (ao concluir uma, surge a próxima etapa), botão "Quero mais uma tarefa" e sequência de dias seguidos.
-- Dois novos cenários em **Caça ao erro** (CNPJ inválido e lançamento em duplicidade).
+## Sobre as questões
+As questões do banco foram elaboradas para treino e **não são questões oficiais do CFC**. Podem conter erros: confira na legislação e nas normas (CPC, NBC) antes de estudar por elas.
 
-Todo o conteúdo é didático. Tabelas e alíquotas precisam ser conferidas na legislação vigente antes de qualquer uso profissional.
-
-## Estrutura
-```
-src/
-  main.jsx, App.jsx          entrada React e controle de sessão
-  components/                componentes React: Login, Logo, Shell, WorkTabs, StatusBar
-  engine/                    motor contábil e fiscal, sem DOM (lib, core1 a core5)
-  ui/                        telas ainda em template string (ui1 a ui6)
-  styles/emet.css            identidade visual (azul-marinho, dourado, prata)
-tests/                       testes do motor (npm test) e e2e (npm run test:e2e)
-docs/MIGRACAO.md             como mover as telas restantes para React
-```
-
-O código está em **migração gradual para React**: a casca, o login, as abas de trabalho e a barra de status já são componentes React. As telas de negócio (painel, vendas, fiscal, folha…) ainda são escritas como template string e rodam dentro dessa casca. O guia `docs/MIGRACAO.md` explica o padrão para migrar uma tela por vez sem quebrar o resto.
-
-## Perfis para treinar
-Estagiário, analista, diretor, contador (escritório externo) e cliente (portal). Cada um enxerga e pode fazer coisas diferentes, como na rotina real. A separação de perfis é visual e didática, não é segurança.
-
-## Aviso sobre questões geradas por IA
-As questões geradas (quando disponíveis) podem conter erros: confira na legislação e nas normas (CPC, NBC) antes de estudar por elas. O projeto não tem vínculo com o CFC nem com o exame oficial.
+## Para quem quer rodar ou contribuir
+O passo a passo técnico (Codespaces, execução local, testes e publicação) está em [`docs/DESENVOLVIMENTO.md`](docs/DESENVOLVIMENTO.md).
 
 ## Licença
 Código sob licença MIT (veja `LICENSE`). O nome "Emet", a logo e a identidade visual são do autor e não estão cobertos pela licença.
